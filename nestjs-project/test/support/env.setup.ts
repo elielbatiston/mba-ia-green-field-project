@@ -1,0 +1,23 @@
+// Executado pelo Jest antes de cada suíte e2e: define um ambiente determinístico,
+// independente de qualquer .env local.
+Object.assign(process.env, {
+  NODE_ENV: 'test',
+  PORT: '3000',
+  APP_URL: 'http://localhost:3001',
+  CORS_ORIGIN: 'http://localhost:3001',
+  DB_HOST: 'localhost',
+  DB_PORT: '5432',
+  DB_USERNAME: 'test',
+  DB_PASSWORD: 'test',
+  DB_NAME: 'test',
+  JWT_ACCESS_SECRET: 'test-access-secret-with-at-least-32-characters',
+  JWT_ACCESS_TTL_SECONDS: '900',
+  REFRESH_TOKEN_TTL_DAYS: '7',
+  EMAIL_CONFIRMATION_TTL_HOURS: '24',
+  PASSWORD_RESET_TTL_MINUTES: '60',
+  SMTP_HOST: 'localhost',
+  SMTP_PORT: '1025',
+  MAIL_FROM: 'StreamTube <no-reply@test.local>',
+  THROTTLE_TTL_MS: '60000',
+  THROTTLE_LIMIT: '100000',
+});
