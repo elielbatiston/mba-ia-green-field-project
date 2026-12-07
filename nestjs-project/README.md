@@ -1,98 +1,90 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# StreamTube — Backend (API)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API Nest.js (TypeScript) do StreamTube. Este módulo cobre a **Fase 02 — Cadastro, Login e Gerenciamento de Conta** (somente backend).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Requisitos
 
-## Description
+- Node.js 23+ (a imagem do `Dockerfile.dev` usa Node 25)
+- Docker e Docker Compose (PostgreSQL 17 e Mailpit)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+## Primeiros passos
 
 ```bash
-$ npm install
+cp .env.example .env          # ajuste JWT_ACCESS_SECRET para um valor aleatório
+docker compose up -d db mailpit
+npm ci
+npm run migration:run         # cria as tabelas
+npm run start:dev             # API em http://localhost:3000/api
 ```
 
-## Compile and run the project
+Os e-mails transacionais são enviados ao Mailpit: caixa de entrada em <http://localhost:8025>.
+
+Para rodar a API dentro do compose, use `docker compose up -d` e execute os comandos no container `nestjs-api` (`DB_HOST` e `SMTP_HOST` já são sobrescritos para `db` e `mailpit`).
+
+## Scripts
+
+| Comando | Descrição |
+| --- | --- |
+| `npm run start:dev` | Servidor com watch |
+| `npm run build` | Compila para `dist/` |
+| `npm test` | Testes unitários (`src/**/*.spec.ts`), sem banco |
+| `npm run test:e2e` | Testes e2e com a aplicação completa; persistência em memória, sem banco |
+| `npm run test:int` | Testes de integração dos repositórios TypeORM contra PostgreSQL real |
+| `npm run lint` | ESLint |
+| `npm run migration:generate -- src/database/migrations/Nome` | Gera migration a partir das entidades |
+| `npm run migration:run` / `migration:revert` | Aplica / reverte migrations |
+
+### Testes de integração
+
+Usam um banco **dedicado a testes**, configurado por `INT_DB_*`. O nome do banco precisa conter `test`, para que os testes (que truncam tabelas) nunca rodem sobre o banco de desenvolvimento:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+INT_DB_HOST=localhost INT_DB_PORT=5432 INT_DB_USERNAME=streamtube \
+INT_DB_PASSWORD=streamtube INT_DB_NAME=streamtube_test npm run test:int
 ```
 
-## Run tests
+## Endpoints (`/api/auth`)
 
-```bash
-# unit tests
-$ npm run test
+| Método | Rota | Descrição | Status |
+| --- | --- | --- | --- |
+| POST | `/register` | Cria conta (inativa) e canal; envia link de confirmação | 201 |
+| POST | `/confirm-email` | Confirma a conta com o token do e-mail | 200 |
+| POST | `/resend-confirmation` | Reenvia o link de confirmação | 202 |
+| POST | `/login` | Retorna `accessToken` e grava `refresh_token` em cookie | 200 |
+| POST | `/refresh` | Rotaciona o refresh token e emite novo access token | 200 |
+| POST | `/logout` | Revoga a sessão atual e limpa o cookie | 204 |
+| POST | `/forgot-password` | Envia link de redefinição (resposta genérica) | 202 |
+| POST | `/reset-password` | Define nova senha e encerra todas as sessões | 200 |
+| GET | `/me` | Perfil e canal do usuário autenticado (`Authorization: Bearer`) | 200 |
 
-# e2e tests
-$ npm run test:e2e
+Erros de regra de negócio seguem o formato `{ statusCode, code, message }`. Códigos: `EMAIL_ALREADY_REGISTERED` (409), `EMAIL_NOT_CONFIRMED` (403), `INVALID_CREDENTIALS` (401), `INVALID_ACTION_TOKEN` (400), `INVALID_REFRESH_TOKEN` (401). Limites de requisição por IP retornam 429.
 
-# test coverage
-$ npm run test:cov
+## Decisões de segurança
+
+- **Access token** JWT HS256 de 15 minutos, sem estado no servidor. Algoritmo fixado na verificação.
+- **Refresh token** opaco de 32 bytes, em cookie `httpOnly`, `SameSite=Strict`, `Path=/api/auth` (`Secure` em produção). Só o SHA-256 é persistido.
+- **Rotação com detecção de reuso**: cada refresh revoga o anterior; reapresentar um token já revogado revoga toda a família de sessões.
+- **Senhas** com argon2id (OWASP) e regra mínima de 8 caracteres com letra e número.
+- **Tokens de e-mail** (confirmação: 24 h; redefinição: 60 min) são de uso único, invalidados ao emitir um novo e guardados como hash.
+- **Sem enumeração de contas**: `forgot-password` e `resend-confirmation` respondem igual para e-mails existentes ou não. O login gasta o mesmo tempo com ou sem usuário.
+- **Trade-off conhecido**: o cadastro retorna 409 para e-mail existente, como definido no plano da fase. Isso revela se um e-mail está cadastrado.
+
+## Configuração
+
+Variáveis validadas na inicialização (`src/config/env.validation.ts`); a aplicação não sobe com configuração inválida. Veja `.env.example`.
+
+## Estrutura
+
 ```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+src/
+  auth/        controller, serviços de sessão/cadastro/recuperação, JWT, tokens e DTOs
+  users/       entidade e repositório de usuários
+  channels/    canal (nome derivado do prefixo do e-mail) e política de nomes
+  mail/        porta de e-mail e adaptador SMTP
+  database/    DataSource, entidades, migrations
+  common/      relógio, erros de domínio, filtro, segurança de tokens
+test/
+  auth/        e2e (aplicação completa, repositórios em memória)
+  integration/ repositórios TypeORM contra PostgreSQL
+  support/     fakes, repositórios em memória, fábrica de app de teste
 ```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
