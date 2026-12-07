@@ -1,0 +1,1 @@
+implemente a fase 02 do @docs/project-plan.md a parte da autenticação. Quero implementar toda a fase, mas somente o backend. Pense numa boa arquitetura, use boas práticas de node.js/typescript e crie todos os testes possiveis, valide todos os cenários.
