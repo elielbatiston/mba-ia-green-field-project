@@ -7,6 +7,13 @@ services:
       - 3000:3000
     volumes:
       - .:/home/node/app
+    env_file:
+      - path: .env
+        required: false
+    # Sobrescreve os hosts locais do .env pelos nomes dos serviços na rede do compose.
+    environment:
+      DB_HOST: db
+      SMTP_HOST: mailpit
     depends_on:
       db:
         condition: service_healthy
@@ -19,6 +26,8 @@ services:
       - POSTGRES_USER=streamtube
       - POSTGRES_PASSWORD=streamtube
       - POSTGRES_DB=streamtube
+    volumes:
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U streamtube"]
       interval: 5s
@@ -30,3 +39,6 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
+
+volumes:
+  pgdata:
