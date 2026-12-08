@@ -109,4 +109,20 @@ Inicie o ambiente
 
 OBS: O docker precisa estar de pé
 
+# Workflow de desenvolvimento
+
+Usaremos o RPI (Research-Plan-Implement)
+
+- Pesquisa e tomadas de decisões técnicas
+- Planejamento da implementação da fase
+
+Etapas:
+
+Planejamento (IA) -> Fazer -> Simplify -> Revidar (Dev) -> Commita -> ... (Depende de como a empresa trabalha mas ele mapeou como abaixo)
+
+Planejamento (IA) -> Fazer -> Simplify -> Revidar (Dev) -> Commita -> PR -> Code Review (IA e Dev) -> Merge
+
+Existe outras formas de trabalhar como o SDD (Spec Driven Development)
+
+
 
