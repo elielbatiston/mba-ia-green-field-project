@@ -9,7 +9,7 @@ implemente a fase 02 do @docs/project-plan.md a parte da autenticação. Quero i
 ```
 a skill nestjs-best-practice deve ser chamada quando estivermos planejando e/ou implementando features que envolvem o Nest.js, no momento sua description é muito generica. Analise a description da skill para ver o que é preciso melhorar. Tambem queremos continuar reforçando o fundamento da skill ser carregada on-demand especificando cenarios onde ela não deveria ser carregada. Tambem precisa mudar o when to apply
 ```
-OBS: Colocar em modo plan
+OBS: Execução em modo planejamento
 
 Apos o planejamento, a IA fez uma pergunta se desejamos implementar e ele foi na ultima opção e colocou esse prompt para melhorar a description.
 
@@ -25,13 +25,34 @@ Depois, ele deu um /skills e viu que a description ainda estava com 120 tokens e
 simplifique ainda mais a description para ficar menor que 100 tokens
 ```
 
-OBS: Pra melhoria da experiencia, copiei na integra a skill dele.
+---
 
-## Planejamento da fase 02
-
-Após esse planejamento, ele executou o prompt de planejamento da fase 02
+Após esse planejamento, ele executou o prompt de planejamento da fase 02 para demonstração
 
 ```
 planeje a implementacao da fase 02 de auth, use as skills disponiveis
 ```
-Modo planejamento
+OBS: Execução em modo planejamento
+
+## Prompt para melhorar a skill typeorm
+
+```
+a skill typeorm nao esta seguindo as boas praticas do padrao de skills do gui de skill da anthropic. Ela tem 600 linhas, não tem estrutura modular, references lazy, nem index leve na description, precisamos reforçar o que está sendo dito na description @.claude/skills/nestjs-best-pratices/SKILL.md, sobre que queremos que seja disparada quando estivermos planejando e/ou implementando features que envolvem banco de dados/typeorm. A description deve ter no maximo 100 tokens.
+```
+OBS: Execução em modo planejamento
+
+Após o planejamento, ele verificou que a skill estava referenciando coisas da skill do nestjs-best-practices o que não é uma boa pratica, então ele escreveu esse prompt pra resolver.
+
+```
+nao podemos referenciar docuemntos em outras pastas que nao seja dentro da propria skill. Nao use nada da skill nestjs-best-practices
+```
+
+---
+
+Após esse planejamento, ele executou o prompt de planejamento da fase 02 para demonstração
+
+```
+planeje a implementacao da fase 02 de auth, use as skills disponiveis e nao leia outras branches do git
+```
+OBS: Execução em modo planejamento
+

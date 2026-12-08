@@ -7,6 +7,14 @@
       "skillPath": "skills/nestjs-best-practices/SKILL.md",
       "source": "Kadajett/agent-nestjs-skills",
       "sourceType": "github"
+    },
+    "typeorm": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "4c478516721fe6f4f6889f74a409dda9f39480ede215ddb941d92a8c9e5d6302",
+      "installMode": "copy",
+      "skillPath": "typeorm/SKILL.md",
+      "source": "Mindrally/skills",
+      "sourceType": "github"
     }
   },
   "version": 2
