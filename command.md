@@ -78,3 +78,35 @@ https://context7.com/docs/resources/all-clients#claude-code
 ```
 
 Instalar a extensão do Context7
+
+## Adicionar PostgreSQL
+
+```
+https://github.com/modelcontextprotocol
+```
+
+Servers:
+```
+https://github.com/modelcontextprotocol/servers
+```
+
+PostgreSQL
+```
+https://github.com/modelcontextprotocol/servers-archived/tree/main/src/postgres
+```
+
+Você pode adicionar via Docker, Npx ou diretamente no vscode. 
+
+A opção escolhida foi Npx e ele criou o arquivo mcp.json e colocou o json lá.
+
+Porem diretamente pelo vscode você pode adicionar com o Ctrl+P e opção MCP: Open User Configuration e assim ficaria global.
+
+Feita a configuração via NPX, ele digitou o prompt pra iniciar o ambiente
+
+```
+Inicie o ambiente
+```
+
+OBS: O docker precisa estar de pé
+
+
