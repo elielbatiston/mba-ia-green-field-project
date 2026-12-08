@@ -68,3 +68,13 @@ A IA achou 7 contradições.
 Com isso, ele gerou um markdown do plano, fez mais algumas interações até que ele esteja satisfeito com todo o alinhamento. Pediu para ele fazer as correções e ficou no historico de versões do projeto dele.
 
 Vide [01-correcao-contradicoes-rules-vs-skills.txt](_claude-sessions/01-correcao-contradicoes-rules-vs-skills.txt)
+
+## Adicionar Context 7
+
+Crie um api key e execute o comando da doc abaixo:
+
+```
+https://context7.com/docs/resources/all-clients#claude-code
+```
+
+Instalar a extensão do Context7
