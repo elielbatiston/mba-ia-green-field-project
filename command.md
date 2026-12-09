@@ -124,5 +124,9 @@ Planejamento (IA) -> Fazer -> Simplify -> Revidar (Dev) -> Commita -> PR -> Code
 
 Existe outras formas de trabalhar como o SDD (Spec Driven Development)
 
+## Testando a skill de research
 
+```
+/research da fase 02 de auth
+```
 
