@@ -151,3 +151,9 @@ Ele pesquisou por plan e abriu o [agent-prompt-plan-mode-enhanced.md](https://gi
 ```
 implemente a fase @docs/phases/phase-01-project-setup.md
 ```
+
+# Refatoração da fase 01
+
+```
+/research a fase01, mas quero adicionar um sistema de configuração para não ficar lendo as variaveis de ambiente diretamente no Nest.js. Veja também como organizar as variaveis
+```
