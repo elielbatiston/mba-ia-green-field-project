@@ -39,6 +39,7 @@ describe('UsersModule', () => {
 
 ```typescript
 // users.module.spec.ts
+// Imports: buildTypeOrmOptions from 'src/database/typeorm-options', databaseConfig from 'src/config/database.config'
 import { Test } from '@nestjs/testing';
 import { UsersModule } from './users.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -49,14 +50,10 @@ describe('UsersModule', () => {
     const module = await Test.createTestingModule({
       imports: [
         TypeOrmModule.forRoot({
-          type: 'postgres',
-          host: process.env.DB_HOST ?? 'localhost',
-          port: Number(process.env.DB_PORT ?? 5432),
-          username: process.env.DB_USERNAME ?? 'streamtube',
-          password: process.env.DB_PASSWORD ?? 'streamtube',
-          database: process.env.DB_DATABASE ?? 'streamtube',
+          ...buildTypeOrmOptions(databaseConfig()), // streamtube_test via .env.test
           entities: [User],
-          synchronize: true,
+          synchronize: false,
+          migrationsRun: true, // schema comes from migrations, never synchronize
         }),
         UsersModule,
       ],

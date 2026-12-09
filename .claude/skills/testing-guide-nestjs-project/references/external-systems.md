@@ -8,7 +8,7 @@ How each external system is handled in tests. These strategies were confirmed wi
 
 ## PostgreSQL — Real (Docker)
 
-**Strategy:** Real database via the Docker `db` service (already in `compose.yaml`).
+**Strategy:** Real database via the Docker `db` service (already in `compose.yml`), using the isolated `streamtube_test` database (created by `docker/postgres/init/01-create-test-database.sql`). `test/setup-env.ts` loads `.env.test` so `DB_DATABASE=streamtube_test` in every Jest run. Prefer `createTestDataSource()` from `test/utils/create-test-data-source.ts` over hand-written options.
 
 **Connection config for tests:**
 ```typescript
@@ -18,8 +18,8 @@ How each external system is handled in tests. These strategies were confirmed wi
   port: Number(process.env.DB_PORT ?? 5432),
   username: process.env.DB_USERNAME ?? 'streamtube',
   password: process.env.DB_PASSWORD ?? 'streamtube',
-  database: process.env.DB_DATABASE ?? 'streamtube',
-  synchronize: true, // auto-create tables in test setup
+  database: process.env.DB_DATABASE ?? 'streamtube_test', // set by .env.test
+  synchronize: false, // never synchronize — schema comes from migrations
 }
 ```
 
@@ -31,7 +31,7 @@ How each external system is handled in tests. These strategies were confirmed wi
 - Use `beforeEach` for cleanup to ensure each test starts with a clean state
 
 **Entity setup:**
-- Use `synchronize: true` in test DataSource to auto-create tables from entities
+- Never use `synchronize` in a test DataSource: call `dataSource.runMigrations()` (migrations come from `src/database/migrations/index.ts`)
 - For integration tests, import only the entities needed by the test — not all entities
 - For E2E tests, import `AppModule` which includes all entities via their domain modules
 
