@@ -145,3 +145,9 @@ Ele pesquisou por plan e abriu o [agent-prompt-plan-mode-enhanced.md](https://gi
 ```
 /plan-phase fase 01
 ```
+
+# Implementação da fase 01
+
+```
+implemente a fase @docs/phases/phase-01-project-setup.md
+```

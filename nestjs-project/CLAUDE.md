@@ -33,13 +33,19 @@ docker compose exec nestjs-api npm run start:dev
 
 Services:
 - `nestjs-api` — NestJS API, port `3000`
-- `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `db` — PostgreSQL 17, port `5432`, databases `streamtube` (dev) and `streamtube_test` (tests), user/password `streamtube`
+- `mailpit` — SMTP capture, SMTP port `1025`, web UI `8025`
+
+First-time setup (after cloning): `cp .env.example .env`. The `streamtube_test` database is created by `docker/postgres/init/01-create-test-database.sql`, which only runs on an **empty** Postgres volume — on an existing environment run `docker compose down -v` once (this wipes the dev database).
 
 All verification and teardown commands run on the **host machine**:
 
 ```bash
 # Verify NestJS is running (expect 200 + "Hello World!")
 curl http://localhost:3000
+
+# Verify the API and its database connection (expect 200 and database "up")
+curl http://localhost:3000/health
 
 # Verify PostgreSQL is ready (runs inside the db container)
 docker compose exec db pg_isready -U streamtube
@@ -119,10 +125,18 @@ Conventions for **how to write** each kind of test (mocking patterns, AAA struct
 
 These settings are required in `package.json` (jest config) and `test/jest-e2e.json` for the project's tests to work correctly:
 
-- `setupFiles: ["dotenv/config"]` — without this, `.env` is not loaded inside the Jest process. `DB_HOST`, `JWT_SECRET`, etc. fall back to undefined or to the host's `localhost`, breaking container-to-container DNS.
+- `setupFiles: ["<rootDir>/../test/setup-env.ts"]` (unit/integration) and `["<rootDir>/setup-env.ts"]` (e2e) — `test/setup-env.ts` loads `.env.test` first and then `.env` (dotenv never overrides), so every Jest run uses `DB_DATABASE=streamtube_test` while `DB_HOST` and the credentials come from `.env`. Without it, tests would hit the dev database or fail env validation.
 - `testRegex: '.*\\.(spec|integration-spec)\\.ts$'` — covers both unit (`*.spec.ts`) and integration (`*.integration-spec.ts`) suffixes.
 
 Do not add new test-file suffixes; if a new test type is needed, update the regex deliberately.
+
+## Database
+
+- Schema changes happen **only through migrations** (`synchronize` is always `false`, including in tests). The app runs pending migrations on boot (`migrationsRun: true`).
+- Workflow: change the entity → `npm run migration:generate -- src/database/migrations/<Name>` → append the new class to the array in `src/database/migrations/index.ts` (a unit test fails if a file is missing from it) → `npm run migration:run`.
+- Other scripts: `migration:create`, `migration:revert`, `migration:show`.
+- Integration specs build their DataSource with `createTestDataSource([Entities])` (`test/utils/create-test-data-source.ts`) and call `runMigrations()`.
+- Seeds: add `Seeder` classes (idempotent) to the array in `src/database/seeds/index.ts`, then `npm run seed`. It refuses to run when `NODE_ENV=production`.
 
 ## Environment File Conventions
 

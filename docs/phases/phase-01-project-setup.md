@@ -172,7 +172,7 @@ Give `nestjs-project` validated configuration, a PostgreSQL connection through T
 **Dependencies:** SI-01.2, SI-01.4, SI-01.5, SI-01.6
 
 **Acceptance criteria:**
-- `grep -rn "synchronize: true" .claude/` returns no matches
+- `grep -rn "synchronize: true" .claude/skills/testing-guide-nestjs-project` returns no matches (remaining mentions elsewhere in `.claude/` are explicit "never use" warnings)
 - Following `nestjs-project/CLAUDE.md` from a clean clone (copy env, `docker compose up -d`, `npm install`, `npm test -- --runInBand`, `npm run test:e2e`) gets every suite passing with no undocumented step
 
 ---

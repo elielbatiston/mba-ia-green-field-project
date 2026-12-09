@@ -27,6 +27,7 @@ Entities are **never** tested at the unit layer — they have no logic, only str
 ```typescript
 // user.entity.integration.spec.ts
 import { DataSource, Repository } from 'typeorm';
+import { createTestDataSource } from '../../test/utils/create-test-data-source';
 import { User } from './user.entity';
 
 describe('User entity (integration)', () => {
@@ -34,17 +35,10 @@ describe('User entity (integration)', () => {
   let userRepository: Repository<User>;
 
   beforeAll(async () => {
-    dataSource = new DataSource({
-      type: 'postgres',
-      host: process.env.DB_HOST ?? 'localhost',
-      port: Number(process.env.DB_PORT ?? 5432),
-      username: process.env.DB_USERNAME ?? 'streamtube',
-      password: process.env.DB_PASSWORD ?? 'streamtube',
-      database: process.env.DB_DATABASE ?? 'streamtube',
-      entities: [User],
-      synchronize: true, // OK for test setup — creates tables
-    });
+    // Helper from test/utils/create-test-data-source.ts: streamtube_test, synchronize off
+    dataSource = createTestDataSource([User]);
     await dataSource.initialize();
+    await dataSource.runMigrations(); // schema comes from migrations
     userRepository = dataSource.getRepository(User);
   });
 
@@ -89,8 +83,8 @@ describe('User entity (integration)', () => {
 ```
 
 **Key points:**
-- Use a real PostgreSQL connection (the Docker `db` service)
-- Use `synchronize: true` in test setup to auto-create tables from entities
+- Use a real PostgreSQL connection (the Docker `db` service, `streamtube_test` database)
+- Use `createTestDataSource([Entity])` + `runMigrations()` on the `streamtube_test` database — never `synchronize`
 - Clean up with `dataSource.query('DELETE FROM "table"')` — not `repository.delete({})`
 - Test constraints by attempting violations and expecting rejections
 - Test `select: false` by querying without explicit select and asserting the field is absent

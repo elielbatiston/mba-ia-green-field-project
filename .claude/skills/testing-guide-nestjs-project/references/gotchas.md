@@ -86,18 +86,17 @@ If Jest still hangs, use `--forceExit` as a last resort, but investigate the lea
 
 ---
 
-## 5. TypeORM `synchronize: true` in tests creates tables but doesn't reset
+## 5. Test schema comes from migrations — keep it clean
 
-**Problem:** `synchronize: true` creates tables if they don't exist and adds new columns, but it does NOT drop tables or remove columns. If you rename a column in an entity, the old column persists in the test DB.
+**Problem:** Tests never use `synchronize`, so the `streamtube_test` schema is whatever migrations created. A stale schema (e.g., from a migration that was edited or reverted) makes tests fail in confusing ways. Migration tests (`undoLastMigration`) also leave the DB in a non-default state.
 
-**Fix:** For a clean slate, either:
-- Drop and recreate the test database before the test suite
-- Use `dataSource.synchronize(true)` which drops all tables and recreates (destructive — only in tests)
+**Fix:** For a clean slate, drop and recreate the schema before the suite, then re-run migrations:
 
 ```typescript
 beforeAll(async () => {
   await dataSource.initialize();
-  await dataSource.synchronize(true); // drop + recreate all tables
+  await dataSource.dropDatabase(); // destructive — streamtube_test only
+  await dataSource.runMigrations();
 });
 ```
 
