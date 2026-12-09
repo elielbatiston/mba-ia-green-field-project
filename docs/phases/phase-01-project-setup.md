@@ -6,6 +6,8 @@ Give `nestjs-project` validated configuration, a PostgreSQL connection through T
 
 **Baseline (already delivered, not re-planned):** monorepo layout (`nestjs-project/`, `docs/`), NestJS 11 project initialized, `nestjs-project/compose.yml` with `nestjs-api`, `db` (PostgreSQL 17) and `mailpit`, and the AI-coding foundation (`CLAUDE.md` files, `.claude/rules`, `.claude/skills`, Context7 and Postgres MCPs).
 
+**Configuration refactor (SI-01.8 – SI-01.12):** SI-01.1 – SI-01.7 are delivered. SI-01.8 onward refactor the configuration layer according to `docs/decisions/technical-decisions-phase-01-refec-config-system.md`. After this work, a single validated, typed loader is the only code that reads `process.env`. The Nest app, the TypeORM CLI and the seed runner all use it. Each namespace lives in its owning module, and Compose interpolates the database credentials instead of hardcoding them. Where these SIs conflict with an action in SI-01.1, SI-01.4 or SI-01.5, the refactor SI wins. Example: the Joi schema no longer goes in `ConfigModule.forRoot({ validationSchema })`.
+
 ---
 
 ## Step Implementations
@@ -177,6 +179,124 @@ Give `nestjs-project` validated configuration, a PostgreSQL connection through T
 
 ---
 
+### SI-01.8 — Single validated environment loader
+
+**Description:** Create the one module that reads `process.env`. It validates the environment once against a schema composed from per-module fragments and returns a typed, read-only object.
+
+**Technical actions:**
+- Create the schema fragments next to their owners, following the naming rule "prefix = namespace" (platform names `NODE_ENV` and `PORT` stay unprefixed). `src/config/app.env.ts` exports the `app` Joi fragment (`NODE_ENV` `development|test|production`, default `development`; `PORT` port, default 3000) and its `AppEnv` type. `src/database/database.env.ts` exports the `DB_*` fragment (`DB_HOST` required hostname, `DB_PORT` port default 5432, `DB_USERNAME`/`DB_PASSWORD`/`DB_DATABASE` required strings) and its `DatabaseEnv` type. The fragments import nothing from `src/config/env.ts`, which avoids an import cycle with the namespace factories.
+- Create `src/config/env.ts`. It composes the fragments into one `Joi.object().keys(...)` schema, typed `Joi.ObjectSchema<Env>` where `Env = AppEnv & DatabaseEnv`. It exports `loadEnv(source = process.env)`, which validates `source` with `{ abortEarly: false, convert: true, allowUnknown: true, stripUnknown: true }`. On failure it throws one `Error` that lists every failing key. On success it returns the coerced value, deep-frozen. Numbers arrive as numbers, and only declared keys are kept.
+- In the same module, export `getEnv()`. On its first call it loads `nestjs-project/.env` with dotenv `config()` (no override, so values already set by Compose or by `test/setup-env.ts` win). It then calls `loadEnv()` and memoizes the result. Every later call returns the same object.
+- Delete `src/config/env.validation.ts` and `src/config/env.validation.spec.ts`, which the composed schema and its spec replace.
+
+**Tests:**
+
+| File | Layer | Verifies |
+|------|-------|----------|
+| src/config/env.spec.ts | Unit | valid source returns numeric `PORT`/`DB_PORT` and applies defaults; missing `DB_HOST`, `DB_PORT=abc` and unknown `NODE_ENV` all reported in one error; unrelated keys (e.g. `PATH`) are stripped; result is frozen; `getEnv()` returns the same instance on repeated calls |
+
+**Dependencies:** None
+
+**Acceptance criteria:**
+- `loadEnv()` with a source that is missing `DB_HOST` and has `DB_PORT=abc` throws one error that names both `DB_HOST` and `DB_PORT`
+- `loadEnv()` with `PORT` and `DB_PORT` unset returns `PORT === 3000` and `DB_PORT === 5432` as numbers, not strings
+- The object returned by `loadEnv()` contains only the declared variables and rejects writes
+
+---
+
+### SI-01.9 — Namespaces mapped from the validated env and colocated with their modules
+
+**Description:** Make the `registerAs` factories map from `getEnv()` without re-parsing or re-defaulting. Move the `database` namespace into `DatabaseModule`, so `ConfigModule` no longer loads `.env` or validates on its own.
+
+**Technical actions:**
+- Rewrite `src/config/app.config.ts` (`registerAs('app')`: `nodeEnv`, `port`) to map from `getEnv()`, with no `process.env`, `Number(...)`, `as string` or `??` defaults.
+- Move `src/config/database.config.ts` to `src/database/database.config.ts` (`registerAs('database')`: host, port, username, password, database), mapped from `getEnv()` the same way. Update every import: `database.module.ts`, `data-source.ts`, `test/utils/create-test-data-source.ts` and `database.integration-spec.ts`.
+- Change `ConfigModule.forRoot` in `AppModule` to `{ isGlobal: true, cache: true, ignoreEnvFile: true, load: [appConfig] }`, removing `validationSchema` and `validationOptions`. The factory's call to `getEnv()` now does the validation, and `getEnv()` is the only code that reads `.env`.
+- In `DatabaseModule`, add `ConfigModule.forFeature(databaseConfig)` to `imports` and to the `TypeOrmModule.forRootAsync` `imports`, so the module registers its own namespace and `databaseConfig.KEY` resolves through `ConfigType<typeof databaseConfig>`. `main.ts` keeps reading the port via `appConfig.KEY` + `ConfigType`.
+
+**Tests:**
+
+| File | Layer | Verifies |
+|------|-------|----------|
+| src/database/database.integration-spec.ts | Integration | (updated) `DatabaseModule` compiles when `AppModule`'s `ConfigModule` loads only `appConfig`, so `databaseConfig.KEY` comes from `forFeature`; it still connects to `streamtube_test` and only the `migrations` table exists |
+
+**Dependencies:** SI-01.8
+
+**Acceptance criteria:**
+- With `.env` copied from `.env.example`, `npm run start:dev` boots and `GET /health` returns 200
+- Starting the app without `DB_HOST` exits non-zero with one validation error naming `DB_HOST`, before any connection attempt
+- Starting the app with `DB_PORT=abc` and `NODE_ENV=staging` exits non-zero with one error that names both variables
+- Starting the app with `PORT` unset listens on 3000
+
+---
+
+### SI-01.10 — TypeORM CLI and seed runner on the validated config
+
+**Description:** Make the CLI `DataSource`, the seed entrypoint and `SeedRunner` get their values from the namespace factories, so the TypeORM CLI and `npm run seed` fail fast with the same validation as the app.
+
+**Technical actions:**
+- In `src/database/data-source.ts`, remove `import 'dotenv/config'` and build the options from `databaseConfig()` (from `src/database/database.config.ts`). Validation now runs through `getEnv()` when the module is imported, before the `DataSource` is constructed. The default export stays synchronous.
+- In `src/database/seeds/run-seeds.ts`, replace `process.env.NODE_ENV` with `appConfig().nodeEnv` for the production guard, and pass that value to `SeedRunner`.
+- In `src/database/seeds/seed-runner.ts`, make the `nodeEnv` constructor parameter required and remove its `process.env.NODE_ENV ?? 'development'` default.
+
+**Tests:**
+
+| File | Layer | Verifies |
+|------|-------|----------|
+| src/database/seeds/seed-runner.spec.ts | Unit | (updated) every case passes `nodeEnv` explicitly; production guard still throws before any transaction |
+
+**Dependencies:** SI-01.9
+
+**Acceptance criteria:**
+- `npm run migration:show` with `DB_HOST` removed from the environment exits non-zero with a validation error naming `DB_HOST`, without opening a connection
+- `npm run migration:show` and `npm run seed` with a valid `.env` exit 0, as before
+- `NODE_ENV=production npm run seed` exits 1 without opening any write transaction
+- `NODE_ENV=staging npm run seed` exits 1 with a validation error naming `NODE_ENV`
+
+---
+
+### SI-01.11 — `.env` layout and Compose interpolation
+
+**Description:** Make `.env.example` the commented index of every variable, grouped by namespace, and have Compose take the Postgres credentials from `.env` instead of hardcoding them.
+
+**Technical actions:**
+- Rewrite `nestjs-project/.env.example` grouped by namespace. Each block starts with a comment that names the namespace and its owning file: `# app — src/config/app.env.ts` with `NODE_ENV`, `PORT`, and `# database — src/database/database.env.ts` with `DB_*`. Mark required vs. defaulted variables. Values stay unchanged (`DB_HOST=db`).
+- In `compose.yml`, set the `db` service `environment` to `POSTGRES_USER=${DB_USERNAME:?set DB_USERNAME in .env}`, `POSTGRES_PASSWORD=${DB_PASSWORD:?…}` and `POSTGRES_DB=${DB_DATABASE:?…}`. Compose interpolates these from `nestjs-project/.env` and refuses to start when one is missing.
+- Change the `db` healthcheck to `pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}`. The `$$` escape makes the container's shell expand the variables, so the user name is no longer hardcoded.
+- Keep `.env.test` as an overlay containing only `NODE_ENV=test` and `DB_DATABASE=streamtube_test`. Leave `docker/postgres/init/01-create-test-database.sql` unchanged: it still hardcodes the `streamtube` owner and the `streamtube_test` name, and that duplication is out of scope for this refactor.
+
+**Dependencies:** SI-01.8
+
+**Acceptance criteria:**
+- `docker compose config` with `.env` copied from `.env.example` shows `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` equal to the `DB_USERNAME`, `DB_PASSWORD` and `DB_DATABASE` values in `.env`
+- `docker compose config` with `DB_PASSWORD` removed from `.env` fails with an error naming `DB_PASSWORD`
+- After `docker compose down -v && docker compose up -d`, the `db` service reaches `healthy`, and the app connects with the credentials from `.env`
+- Every variable declared in `src/config/app.env.ts` and `src/database/database.env.ts` appears in `.env.example` under its namespace block
+
+---
+
+### SI-01.12 — Enforce the access rule and document the convention
+
+**Description:** Make "only the loader reads `process.env`" a lint invariant. Document the configuration conventions for future namespaces (Phase 02 `mail`, `jwt`, throttling).
+
+**Technical actions:**
+- In `eslint.config.mjs`, add `no-restricted-properties` at `error` level for `{ object: 'process', property: 'env' }`. The message points to `getEnv()` and the namespace `ConfigType` injection. Add a later flat-config object with `files: ['src/config/env.ts']` that turns the rule off. `test/setup-env.ts` needs no exception, because it only calls dotenv.
+- Update `nestjs-project/CLAUDE.md` with a "Configuration" section covering these rules:
+  - only `src/config/env.ts` reads `process.env`;
+  - consumers inject `@Inject(x.KEY) config: ConfigType<typeof x>`, and CLI scripts call the namespace factory;
+  - variables follow "prefix = namespace", with `NODE_ENV` and `PORT` unprefixed;
+  - adding a namespace takes four steps: create `<module>/<name>.env.ts` (Joi fragment + type), add it to the composed schema in `src/config/env.ts`, create `<module>/<name>.config.ts` with `registerAs` mapping from `getEnv()`, then add `ConfigModule.forFeature()` to the owning module and a block to `.env.example`.
+- In the same file, update the "Jest Configuration" and setup notes. `test/setup-env.ts` still pre-populates `process.env` from `.env.test` then `.env`, and `getEnv()` then validates that merged environment. Compose credentials now come from `.env`.
+
+**Dependencies:** SI-01.9, SI-01.10, SI-01.11
+
+**Acceptance criteria:**
+- `npm run lint` passes on the refactored codebase, and `grep -rn "process.env" src test` matches only `src/config/env.ts` and comments
+- Adding a `process.env.FOO` read to any file under `src/` or `test/` other than `src/config/env.ts` makes `npm run lint` fail with a `no-restricted-properties` error
+- Following `nestjs-project/CLAUDE.md` from a clean clone (`cp .env.example .env`, `docker compose up -d`, `npm install`, `npm test -- --runInBand`, `npm run test:e2e`) gets every suite passing with no undocumented step
+
+---
+
 ## Technical Specifications
 
 ### API Contracts
@@ -214,6 +334,14 @@ SI-01.1 (no deps)
         │   └── SI-01.5
         └── SI-01.6
 SI-01.7 (after SI-01.2, SI-01.4, SI-01.5, SI-01.6)
+
+Configuration refactor (builds on SI-01.1 – SI-01.7, all delivered):
+
+SI-01.8 (no deps)
+├── SI-01.9
+│   └── SI-01.10
+└── SI-01.11
+SI-01.12 (after SI-01.9, SI-01.10, SI-01.11)
 ```
 
 ## Deliverables
@@ -225,6 +353,10 @@ SI-01.7 (after SI-01.2, SI-01.4, SI-01.5, SI-01.6)
 - [ ] `npm run seed` runs ordered, transactional seeders
 - [ ] `GET /health` reports database status
 - [ ] Testing guide and `nestjs-project/CLAUDE.md` reflect migrations-based tests on `streamtube_test`
+- [ ] `src/config/env.ts` is the only reader of `process.env`; the Nest app, TypeORM CLI and seed runner share one validated, typed env
+- [ ] `database` namespace and its Joi fragment live in `src/database/`; `app` stays in `src/config/`
+- [ ] `.env.example` lists every variable grouped by namespace; Compose `db` credentials and healthcheck interpolate from `.env`
+- [ ] ESLint `no-restricted-properties` forbids `process.env` outside the loader; `nestjs-project/CLAUDE.md` documents the config conventions
 - [ ] All SI tests pass (`docker compose exec nestjs-api npm test -- --runInBand`)
 - [ ] E2E tests pass (`docker compose exec nestjs-api npm run test:e2e`)
 - [ ] Type/compilation check passes (`docker compose exec nestjs-api npx tsc --noEmit`)

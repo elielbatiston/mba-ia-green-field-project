@@ -152,8 +152,14 @@ Ele pesquisou por plan e abriu o [agent-prompt-plan-mode-enhanced.md](https://gi
 implemente a fase @docs/phases/phase-01-project-setup.md
 ```
 
-# Refatoração da fase 01
+# Research da Refatoração da fase 01
 
 ```
-/research a fase01, mas quero adicionar um sistema de configuração para não ficar lendo as variaveis de ambiente diretamente no Nest.js. Veja também como organizar as variaveis
+/research a fase01, mas quero adicionar um sistema de configuração para não ficar lendo as variaveis de ambiente diretamente no Nest.js. Veja também como organizar as variaveis nao implemente nada na codebase
+```
+
+# Plano de Refatoracao da fase 01
+
+```
+/plan-phase fase-01. Ela ja existe e quero atualiza-la com as decisoes de @docs/decisions/technical-decisions-phase-01-refec-config-system.md nao implemente nada na codebase
 ```
