@@ -28,7 +28,20 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-floating-promises': 'warn',
-      '@typescript-eslint/no-unsafe-argument': 'warn'
+      '@typescript-eslint/no-unsafe-argument': 'warn',
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'process',
+          property: 'env',
+          message:
+            'Do not read process.env directly. Use getEnv() from src/config/env.ts, or inject the namespace with @Inject(x.KEY) ConfigType<typeof x>.',
+        },
+      ],
     },
+  },
+  {
+    files: ['src/config/env.ts'],
+    rules: { 'no-restricted-properties': 'off' },
   },
 );

@@ -1,5 +1,5 @@
 import { DataSource, EntitySchema } from 'typeorm';
-import databaseConfig from '../../src/config/database.config';
+import databaseConfig from '../../src/database/database.config';
 import { buildTypeOrmOptions } from '../../src/database/typeorm-options';
 
 type EntityClass = Parameters<typeof DataSource.prototype.getRepository>[0];

@@ -8,7 +8,7 @@ export class SeedRunner {
   constructor(
     private readonly dataSource: DataSource,
     private readonly seeders: Seeder[],
-    private readonly nodeEnv: string = process.env.NODE_ENV ?? 'development',
+    private readonly nodeEnv: string,
   ) {}
 
   async run(): Promise<number> {

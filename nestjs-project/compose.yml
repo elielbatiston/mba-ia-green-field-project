@@ -18,11 +18,11 @@ services:
     volumes:
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     environment:
-      - POSTGRES_USER=streamtube
-      - POSTGRES_PASSWORD=streamtube
-      - POSTGRES_DB=streamtube
+      - POSTGRES_USER=${DB_USERNAME:?set DB_USERNAME in .env}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
+      - POSTGRES_DB=${DB_DATABASE:?set DB_DATABASE in .env}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U streamtube"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5

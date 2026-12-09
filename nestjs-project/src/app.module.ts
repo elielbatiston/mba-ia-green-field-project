@@ -3,8 +3,6 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import appConfig from './config/app.config';
-import databaseConfig from './config/database.config';
-import { envValidationSchema } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 
@@ -13,9 +11,8 @@ import { HealthModule } from './health/health.module';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      load: [appConfig, databaseConfig],
-      validationSchema: envValidationSchema,
-      validationOptions: { abortEarly: false },
+      ignoreEnvFile: true,
+      load: [appConfig],
     }),
     DatabaseModule,
     HealthModule,

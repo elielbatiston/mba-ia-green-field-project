@@ -33,7 +33,7 @@ docker compose exec nestjs-api npm run start:dev
 
 Services:
 - `nestjs-api` — NestJS API, port `3000`
-- `db` — PostgreSQL 17, port `5432`, databases `streamtube` (dev) and `streamtube_test` (tests), user/password `streamtube`
+- `db` — PostgreSQL 17, port `5432`, databases `streamtube` (dev) and `streamtube_test` (tests), user/password `streamtube` (from `.env`)
 - `mailpit` — SMTP capture, SMTP port `1025`, web UI `8025`
 
 First-time setup (after cloning): `cp .env.example .env`. The `streamtube_test` database is created by `docker/postgres/init/01-create-test-database.sql`, which only runs on an **empty** Postgres volume — on an existing environment run `docker compose down -v` once (this wipes the dev database).
@@ -125,7 +125,7 @@ Conventions for **how to write** each kind of test (mocking patterns, AAA struct
 
 These settings are required in `package.json` (jest config) and `test/jest-e2e.json` for the project's tests to work correctly:
 
-- `setupFiles: ["<rootDir>/../test/setup-env.ts"]` (unit/integration) and `["<rootDir>/setup-env.ts"]` (e2e) — `test/setup-env.ts` loads `.env.test` first and then `.env` (dotenv never overrides), so every Jest run uses `DB_DATABASE=streamtube_test` while `DB_HOST` and the credentials come from `.env`. Without it, tests would hit the dev database or fail env validation.
+- `setupFiles: ["<rootDir>/../test/setup-env.ts"]` (unit/integration) and `["<rootDir>/setup-env.ts"]` (e2e) — `test/setup-env.ts` pre-populates `process.env` from `.env.test` first and then `.env` (dotenv never overrides), so every Jest run uses `DB_DATABASE=streamtube_test` while `DB_HOST` and the credentials come from `.env`. `getEnv()` then validates that merged environment. Without the setup file, tests would hit the dev database or fail env validation.
 - `testRegex: '.*\\.(spec|integration-spec)\\.ts$'` — covers both unit (`*.spec.ts`) and integration (`*.integration-spec.ts`) suffixes.
 
 Do not add new test-file suffixes; if a new test type is needed, update the regex deliberately.
@@ -137,6 +137,18 @@ Do not add new test-file suffixes; if a new test type is needed, update the rege
 - Other scripts: `migration:create`, `migration:revert`, `migration:show`.
 - Integration specs build their DataSource with `createTestDataSource([Entities])` (`test/utils/create-test-data-source.ts`) and call `runMigrations()`.
 - Seeds: add `Seeder` classes (idempotent) to the array in `src/database/seeds/index.ts`, then `npm run seed`. It refuses to run when `NODE_ENV=production`.
+
+## Configuration
+
+- **Only `src/config/env.ts` reads `process.env`** (enforced by ESLint `no-restricted-properties`). It validates the environment once (Joi, composed from per-module fragments) and exposes it through `getEnv()` — a typed, frozen, memoized object that also loads `.env` without overriding variables already set.
+- **Consumers** inject the namespace: `@Inject(x.KEY) config: ConfigType<typeof x>`. CLI scripts (`data-source.ts`, `run-seeds.ts`) call the namespace factory directly (`databaseConfig()`, `appConfig()`).
+- **Naming:** prefix = namespace (`DB_*`, later `MAIL_*`, `JWT_*`); only `NODE_ENV` and `PORT` are unprefixed.
+- **Adding a namespace:**
+  1. create `<module>/<name>.env.ts` (Joi fragment + type);
+  2. add the fragment to the composed schema (and the `Env` type) in `src/config/env.ts`;
+  3. create `<module>/<name>.config.ts` with `registerAs` mapping from `getEnv()` (no defaults or parsing there);
+  4. add `ConfigModule.forFeature(<name>Config)` to the owning module and a block to `.env.example`.
+- `.env.example` is the commented index of every variable, grouped by namespace. Compose takes the `db` credentials (`POSTGRES_*`) from `DB_USERNAME`/`DB_PASSWORD`/`DB_DATABASE` in `.env`, so `.env` must exist before `docker compose up`. `.env.test` is an overlay with only `NODE_ENV=test` and `DB_DATABASE=streamtube_test`.
 
 ## Environment File Conventions
 

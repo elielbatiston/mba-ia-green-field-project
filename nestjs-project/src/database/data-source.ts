@@ -1,6 +1,5 @@
-import 'dotenv/config';
 import { DataSource } from 'typeorm';
-import databaseConfig from '../config/database.config';
+import databaseConfig from './database.config';
 import { buildTypeOrmOptions } from './typeorm-options';
 
 /**

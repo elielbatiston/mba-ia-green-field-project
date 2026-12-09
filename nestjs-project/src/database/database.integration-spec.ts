@@ -2,8 +2,6 @@ import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import appConfig from '../config/app.config';
-import databaseConfig from '../config/database.config';
-import { envValidationSchema } from '../config/env.validation';
 import { DatabaseModule } from './database.module';
 
 describe('DatabaseModule (integration)', () => {
@@ -15,8 +13,8 @@ describe('DatabaseModule (integration)', () => {
       imports: [
         ConfigModule.forRoot({
           isGlobal: true,
-          load: [appConfig, databaseConfig],
-          validationSchema: envValidationSchema,
+          ignoreEnvFile: true,
+          load: [appConfig],
         }),
         DatabaseModule,
       ],

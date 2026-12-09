@@ -1,6 +1,6 @@
 import { ConfigType } from '@nestjs/config';
 import { DataSourceOptions } from 'typeorm';
-import databaseConfig from '../config/database.config';
+import databaseConfig from './database.config';
 import { migrations } from './migrations';
 
 export function buildTypeOrmOptions(

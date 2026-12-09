@@ -163,3 +163,9 @@ implemente a fase @docs/phases/phase-01-project-setup.md
 ```
 /plan-phase fase-01. Ela ja existe e quero atualiza-la com as decisoes de @docs/decisions/technical-decisions-phase-01-refec-config-system.md nao implemente nada na codebase
 ```
+
+# Implementacao de Refatoracao da fase 01
+
+```
+Implemente a fase 01, tem coisas ja feitas como SI01.1 a SI01.7. Precisamos implementar apenas o que esta faltando
+```

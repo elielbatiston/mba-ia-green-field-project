@@ -1,6 +1,7 @@
 import { registerAs } from '@nestjs/config';
+import { getEnv } from './env';
 
-export default registerAs('app', () => ({
-  nodeEnv: process.env.NODE_ENV ?? 'development',
-  port: Number(process.env.PORT ?? 3000),
-}));
+export default registerAs('app', () => {
+  const env = getEnv();
+  return { nodeEnv: env.NODE_ENV, port: env.PORT };
+});
