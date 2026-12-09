@@ -137,3 +137,11 @@ https://github.com/Piebald-AI/claude-code-system-prompts
 ```
 
 Ele pesquisou por plan e abriu o [agent-prompt-plan-mode-enhanced.md](https://github.com/Piebald-AI/claude-code-system-prompts/blob/main/system-prompts/agent-prompt-plan-mode-enhanced.md)
+
+## Iniciando a construção
+
+# Planejamento da fase 01
+
+```
+/plan-phase fase 01
+```
