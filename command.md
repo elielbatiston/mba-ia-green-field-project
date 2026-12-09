@@ -130,3 +130,10 @@ Existe outras formas de trabalhar como o SDD (Spec Driven Development)
 /research da fase 02 de auth
 ```
 
+## Repositorio de system prompts do Claude Code
+
+```
+https://github.com/Piebald-AI/claude-code-system-prompts
+```
+
+Ele pesquisou por plan e abriu o [agent-prompt-plan-mode-enhanced.md](https://github.com/Piebald-AI/claude-code-system-prompts/blob/main/system-prompts/agent-prompt-plan-mode-enhanced.md)
