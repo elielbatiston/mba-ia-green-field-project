@@ -301,6 +301,90 @@ _Subprojects in scope:_
 
 ---
 
+## Planning Clarifications (TD-11 – TD-25)
+
+> Decided on 2026-12-10, during `/plan-phase` validation for Phase 02. TD-01 – TD-10 left these gaps open, and the user chose each answer directly. They are recorded here as hard constraints for `docs/phases/phase-02-auth.md` and for later phases.
+
+### TD-11: Token Transport
+
+**Capability:** Login e controle de sessão do usuário
+**Context:** TD-03/TD-09 don't say how tokens reach the client.
+**Decision:** The access token is returned in the JSON body. The refresh JWT goes in an HttpOnly cookie `refresh_token` with `SameSite=Strict` and `Path=/auth`, and with `Secure` only when `NODE_ENV=production`. `/auth/refresh` reads the cookie.
+
+### TD-12: Token Lifetimes
+
+**Capability:** Login e controle de sessão do usuário
+**Decision:** Access token 15 min, refresh token 7 days (every rotation issues a new 7-day token). Configured via `JWT_ACCESS_TTL` and `JWT_REFRESH_TTL`, in seconds.
+
+### TD-13: Refresh Reuse Scope and Concurrency
+
+**Capability:** Login e controle de sessão do usuário
+**Context:** TD-03 says "all tokens for that user", while TD-09 introduces a `tokenFamily`.
+**Decision:** Reuse of an already-rotated token revokes only that token's **family** and returns `TOKEN_REUSE_DETECTED`. There is no grace window: concurrent refreshes are serialized by a row lock, and the second one counts as reuse.
+
+### TD-14: Logout Scope
+
+**Capability:** Logout
+**Decision:** `POST /auth/logout` (authenticated by access token) revokes **all** of the user's refresh tokens. Access tokens stay valid until they expire (at most 15 min).
+
+### TD-15: Email Link Target
+
+**Capability:** Confirmação de conta via e-mail; Recuperação de senha
+**Decision:** Links point to the frontend through `APP_FRONTEND_URL` (`/confirm-email?token=…`, `/reset-password?token=…`), and the frontend POSTs the token to the API. Until `next-frontend/` exists, flows are verified through Mailpit.
+
+### TD-16: Login With Unconfirmed Email and Resend
+
+**Capability:** Confirmação de conta via e-mail; Login
+**Decision:** Login returns 403 `EMAIL_NOT_CONFIRMED`, but only after the password is verified (a wrong password gives 401 `INVALID_CREDENTIALS`). `POST /auth/resend-confirmation` always returns 204, and each resend invalidates the earlier confirmation tokens.
+
+### TD-17: Registration Failure Path
+
+**Capability:** Cadastro de usuário; Criação automática do canal
+**Decision:** User, channel and confirmation token are written in one DB transaction, and the email is sent after commit. An SMTP failure is logged and the request still returns 201; the user can request a resend.
+
+### TD-18: Duplicate Email and Normalization
+
+**Capability:** Cadastro de usuário com e-mail e senha
+**Decision:** Emails are trimmed and lowercased before storage and before every lookup. A duplicate gets 409 `EMAIL_ALREADY_EXISTS` (accepted enumeration trade-off, mitigated by rate limiting).
+
+### TD-19: Email Token Lifetimes and Reset Side Effects
+
+**Capability:** Confirmação de conta; Recuperação de senha
+**Decision:** Confirmation token 24h, reset token 1h. Issuing a token deletes the user's earlier unused tokens of the same type. A successful reset revokes all refresh tokens and also confirms the email.
+
+### TD-20: Password Policy
+
+**Capability:** Cadastro de usuário; Recuperação de senha
+**Decision:** 8–128 characters, no composition rules (NIST 800-63B).
+
+### TD-21: Rate Limit Values
+
+**Capability:** Login e controle de sessão do usuário
+**Decision:** Per IP, in-memory `@nestjs/throttler`, scoped to `/auth/*`. Default tier is 10 requests per 60s. Strict tier is 5 requests per 60s on login, forgot-password and resend-confirmation. Values come from `THROTTLE_*` env vars.
+
+### TD-22: Channel Handle Collisions
+
+**Capability:** Criação automática do canal do usuário a partir do prefixo do e-mail
+**Decision:** Try the base handle (TD-10) first, then `base_` + 3 random `[a-z0-9]` characters, up to 5 candidates in total. A unique violation on insert (concurrent signups) retries the transaction. The channel name defaults to the handle.
+
+### TD-23: Uniform Error Shape
+
+**Capability:** Transversal
+**Context:** TD-07 notes that framework errors would keep Nest's default body.
+**Decision:** Every error uses `{ statusCode, error, message }`. Domain exceptions use their catalog code. Validation uses `VALIDATION_ERROR` with `message: string[]`. Other `HttpException`s use a status-derived code (`NOT_FOUND`, `TOO_MANY_REQUESTS`, …). Unknown errors return 500 `INTERNAL_ERROR` without leaking details.
+
+### TD-24: Expired Token Cleanup
+
+**Capability:** Transversal (TD-04 cleanup job)
+**Decision:** A daily `@nestjs/schedule` cron deletes refresh-token and email-token rows whose `expires_at` is more than 7 days in the past.
+
+### TD-25: Protected Profile Endpoint
+
+**Capability:** Login e controle de sessão do usuário
+**Decision:** Add `GET /users/me`, which returns the authenticated user and their channel and is the first consumer of `JwtAuthGuard` outside auth.
+
+---
+
 ## Decisions Summary
 
 | ID | Decision | Recommendation | Choice |
@@ -315,3 +399,18 @@ _Subprojects in scope:_
 | TD-08 | Rate Limiting Strategy | @nestjs/throttler | A (@nestjs/throttler) |
 | TD-09 | Refresh Token Format | Opaque (random bytes) | A (JWT) |
 | TD-10 | Nickname Generation from Email Prefix | `[a-z0-9_]` allowlist + random fallback | A (`[a-z0-9_]` + `user_<random>` fallback) |
+| TD-11 | Token Transport | Body + HttpOnly cookie | Access in body; refresh in HttpOnly cookie (`Path=/auth`, `SameSite=Strict`) |
+| TD-12 | Token Lifetimes | 15 min / 7 days | 15 min / 7 days |
+| TD-13 | Refresh Reuse Scope | Revoke family, no grace | Revoke family, no grace |
+| TD-14 | Logout Scope | Current session | All user sessions |
+| TD-15 | Email Link Target | Frontend URL | Frontend URL (`APP_FRONTEND_URL`) |
+| TD-16 | Unconfirmed Login | Block + resend endpoint | 403 `EMAIL_NOT_CONFIRMED` + `POST /auth/resend-confirmation` |
+| TD-17 | Registration Failure Path | Commit, then send | Commit, then send (SMTP failure logged) |
+| TD-18 | Duplicate Email | 409 `EMAIL_ALREADY_EXISTS` | 409 + trim/lowercase normalization |
+| TD-19 | Email Token Rules | 24h / 1h, reset revokes all | 24h / 1h; reset revokes sessions and confirms email |
+| TD-20 | Password Policy | 8–128, no composition rules | 8–128, no composition rules |
+| TD-21 | Rate Limit Values | Two tiers | 10/60s default; 5/60s strict |
+| TD-22 | Handle Collisions | Random suffix + retry | `base_` + 3 random chars, 5 attempts, retry on unique violation |
+| TD-23 | Uniform Error Shape | Catch-all filter | Domain + validation + HttpException + catch-all filters |
+| TD-24 | Expired Token Cleanup | Defer | Daily `@nestjs/schedule` cron |
+| TD-25 | Protected Endpoint | `GET /users/me` | `GET /users/me` |

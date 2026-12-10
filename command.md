@@ -242,3 +242,13 @@ e depois
 ```
 /commit
 ```
+
+## Implementacao da fase 02
+
+Ele colocou o modelo opus com high effort e digitou esse prompt
+
+```
+/plan-phase fase02 usando a decisão técnica @docs/decision/technical-decisions-phase-02-auth.md
+```
+OBS: Executando em modo planejamento
+
