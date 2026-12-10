@@ -35,6 +35,7 @@ After reading all context sources, validate the inputs before producing any outp
 - Capabilities that require a technical choice but have no corresponding decision (e.g., phase includes "upload large files" but no decision on chunked vs streaming vs resumable).
 - Implicit assumptions that should be explicit (e.g., "rate limit on auth endpoints" but no defined values).
 - Phase exposes HTTP endpoints in a subproject but no error response format has been decided for that subproject (in this phase or a previous one).
+- Phase exposes an endpoint that returns a collection but no pagination strategy (cursor, offset or page) has been decided.
 
 **Dependency gaps:**
 - Phase depends on something from a previous phase that was not planned or delivered.
@@ -128,6 +129,11 @@ _(include only the subsections that apply to the phase — see applicability che
 
 ### API Contracts
 
+#### Representations
+
+**[ResourceName]**
+- field: type _(define each resource shape once; endpoints reference it by name)_
+
 #### METHOD /resource/path (SI-NN.X)
 
 **Request headers:**
@@ -138,14 +144,16 @@ _(include only the subsections that apply to the phase — see applicability che
 - field: type, required/optional — constraints
 
 **Response 2XX:** _(choose based on REST Conventions: 200 for data, 201 for creation, 204 for no content)_
-- field: type _(omit entire section for 204 — no body)_
+- ResourceName _(reference a representation; omit entire section for 204 — no body)_
 
-**Response headers:** _(if applicable)_
+**Response headers:** _(if applicable — see Required Response Headers)_
 - Location: /resource/:id _(for 201 when GET endpoint exists)_
+- Cache-Control: no-store _(when the body carries tokens, credentials or personal data)_
 - Header-Name: description
 
 **Error responses:**
 - 4XX ERROR_CODE: when this error occurs (for domain errors with codes from the Error Catalog)
+- 401 ERROR_CODE: when this error occurs — with `WWW-Authenticate: <scheme>`
 - 400 validation error: when the request body fails schema validation (no domain code)
 
 #### Validation Rules — [EntityName or endpoint] _(optional — only when validation rules are extensive)_
@@ -365,7 +373,7 @@ Write the plan file incrementally, not in a single large write. This bounds each
 
 1. **Before creating the file**, dispatch Context7 lookups in parallel for every library mentioned in the decisions document (see `## Research during planning` above). **Then create the file** with the header, Objective, and a placeholder `## Step Implementations` heading (single `Write` call).
 2. **Append SIs one at a time** — use `Edit` to insert each SI (Description, Technical actions, Tests, Dependencies, Acceptance criteria) after the last SI. Finalize each SI's acceptance criteria using the AC validation checklist (see `### Validation checklist` under "How to write Acceptance Criteria") before moving on.
-3. **Append Technical Specifications** after all SIs are written — one subsection at a time (Data Model → API Contracts → Authorization Matrix → Error Catalog → Events/Messages). Include only applicable subsections.
+3. **Append Technical Specifications** after all SIs are written — one subsection at a time (Data Model → API Contracts → Authorization Matrix → Error Catalog → Events/Messages). Include only applicable subsections. After writing API Contracts, run the **API Contract Checklist** (under REST Conventions) and carry every fix back into the affected SIs' technical actions and acceptance criteria.
 4. **Append Dependency Map and Deliverables** last.
 
 **Why incremental:** a single `Write` call with the full plan can exceed practical output limits when the phase has many SIs, extensive API contracts, or a large error catalog. Incremental writes also let you capture ambiguities as inline markers without breaking the drafting flow (see marker convention below).
@@ -407,6 +415,90 @@ Not every endpoint maps to CRUD on a resource. Action endpoints (login, logout, 
 - Action that **produces a result** (login → tokens) → 200 with the result
 - Action that **triggers a side effect without producing data** (logout, confirm) → 204 with no body
 
+### HTTP Method Semantics
+
+| Method | Use for | Safe | Idempotent | Contract must state |
+|--------|---------|------|------------|---------------------|
+| **GET** | Read a resource or collection | Yes | Yes | — never changes state, not even "mark as read" or "confirm via link" |
+| **POST** | Create a resource, or run an action endpoint | No | No | what is created or triggered |
+| **PUT** | Replace a resource entirely | No | Yes | that omitted fields are reset, not kept |
+| **PATCH** | Update part of a resource | No | Depends on format | the patch format; default to JSON Merge Patch (RFC 7396): sent fields change, `null` clears, omitted fields stay |
+| **DELETE** | Remove a resource | No | Yes | what a repeated DELETE returns: 204 again, or 404 |
+
+### Route Naming
+
+- Resource routes use **plural nouns in kebab-case** (`/videos`, `/video-categories`) and carry no verbs.
+- Nest only to express ownership, at most one level deep (`/videos/:id/comments`). Deeper relations get their own top-level route with a filter (`/comments?authorId=…`).
+- Identifiers go in the path; filters, sorting and pagination go in the query string.
+- Verbs appear only in action endpoints (`/auth/login`, `/auth/reset-password`).
+- Aliases such as `/users/me` are documented as aliases of the canonical resource and return the same representation.
+
+### Error Status Code Selection
+
+| Status | When to use |
+|--------|-------------|
+| **400** | Body or query fails validation, or is malformed |
+| **401** | The request carries no valid credentials (missing, expired or invalid token, or wrong login credentials) |
+| **403** | The caller is authenticated but not allowed to perform the action, and may know the resource exists |
+| **404** | The resource does not exist, **or** it belongs to someone else and its existence must not be revealed (prefer 404 over 403 for other users' private resources) |
+| **409** | The request conflicts with current state (duplicate unique value, invalid state transition) |
+| **412** | A conditional request's `If-Match` no longer matches (see Conditional Requests) |
+| **413** | The payload exceeds the declared size limit |
+| **415** | The `Content-Type` is not accepted by the endpoint |
+| **429** | A rate limit was exceeded |
+
+Validation failures use 400 across the whole subproject; do not mix 400 and 422.
+
+### Required Response Headers
+
+Each API contract lists these headers when the condition applies:
+
+- **Every 401** → `WWW-Authenticate` (RFC 9110 §15.5.2 makes it mandatory). For bearer-token auth: `WWW-Authenticate: Bearer`, adding `error="invalid_token"` when a token was presented but failed verification (RFC 6750 §3).
+- **Responses carrying tokens, credentials or personal data** → `Cache-Control: no-store`, so proxies and browser caches never keep them (same rule as RFC 6749 §5.1 for token responses).
+- **201 Created** → `Location`, when a GET endpoint for the resource exists (see above).
+- **429** → `Retry-After` in seconds. Check what the rate-limiting library actually sends (some libraries rename the header per limiter) and add an implementation action when the standard name is not guaranteed.
+- **Set-Cookie** → every attribute (`HttpOnly`, `Secure`, `SameSite`, `Path`, `Max-Age`).
+
+### Resource Representations
+
+- Define each resource's representation **once**, in a `#### Representations` block at the top of API Contracts, and have endpoints reference it by name (`Response 200: User`). Every endpoint that returns the same resource returns the same shape.
+- A deliberately smaller shape (e.g. inside a listing) gets its own name (`VideoSummary`) and is defined once as well.
+- Field conventions:
+  - names in camelCase;
+  - timestamps as ISO-8601 UTC strings;
+  - ids as strings;
+  - a field with no value is returned as `null`, never omitted.
+- Never include internal or secret fields (password hashes, token hashes, internal flags).
+
+### Collections
+
+Every endpoint that returns a list specifies:
+
+- an envelope object (`{ items, nextCursor }` or `{ items, total, page, limit }`), never a bare array, so metadata can be added without breaking clients;
+- the pagination strategy, taken from a technical decision; if none exists, report it as a **missing decision** during Validation;
+- the default and maximum `limit`;
+- a deterministic default sort, with a unique tie-breaker such as `id`;
+- the accepted filter and sort query parameters.
+
+### Conditional Requests _(only when concurrent edits matter)_
+
+When two clients can edit the same resource and a silent overwrite would lose data, specify `ETag` on GET and `If-Match` on PUT/PATCH, with **412 Precondition Failed** when the resource has changed. Otherwise omit this section.
+
+### API Contract Checklist
+
+Run this checklist after writing API Contracts, once per endpoint, and fix every "no" before moving on:
+
+1. Does the method follow HTTP Method Semantics (GET has no side effects; PUT and DELETE are idempotent; the PATCH format is stated)?
+2. Does the route follow Route Naming (plural kebab-case nouns, verbs only in action endpoints)?
+3. Does the success status follow the success table (204 has no body; no `{ message }`-only body)?
+4. Does a 201 include `Location` when a GET endpoint exists?
+5. Does every 401 document `WWW-Authenticate`?
+6. Do responses with tokens, credentials or personal data declare `Cache-Control: no-store`?
+7. Does a 429 document `Retry-After`, and has the library's actual header name been checked?
+8. Does the response reference a named representation, with the same shape everywhere that resource appears?
+9. Does a collection specify its envelope, pagination, `limit` and default sort?
+10. Does each error use the status from Error Status Code Selection?
+
 ## How to write Technical Specifications
 
 Not every phase needs all specification sections. Use this checklist to decide which to include:
@@ -429,11 +521,13 @@ Specify for each new or modified entity:
 
 ### API Contracts
 
+Start with a **Representations** block that defines each resource shape once (see Resource Representations under REST Conventions).
+
 Specify for each endpoint:
 - HTTP method and route.
 - Request body fields with type, required/optional, and validation constraints (min/max length, format, allowed values).
-- Response body fields with type for each relevant status code.
-- Response headers when meaningful (e.g., Set-Cookie, Location).
+- Response body for each relevant status code, referencing a named representation.
+- Response headers, following Required Response Headers (e.g., Set-Cookie, Location, Cache-Control, WWW-Authenticate, Retry-After).
 - Error responses: HTTP status code, error code from the Error Catalog (when applicable), and when it occurs.
 - Reference the step implementation that implements the endpoint (e.g., SI-02.1).
 

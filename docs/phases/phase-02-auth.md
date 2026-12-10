@@ -24,11 +24,12 @@ The SIs below say "add the `x` namespace" to mean these four steps.
 
 **Technical actions:**
 - Install `class-validator@^0.15.1`, `class-transformer@^0.5.1`, `cookie-parser@^1.4.7`, and `@types/cookie-parser@^1.4.7` as a dev dependency (NestJS 11 compatible).
-- Create `src/common/errors/domain.exception.ts`: an abstract `DomainException` that carries `code` (SCREAMING_SNAKE_CASE), `httpStatus` and `message`. Each catalog entry becomes a subclass colocated with its owning module (e.g. `src/users/users.errors.ts`).
+- Create `src/common/errors/domain.exception.ts`: an abstract `DomainException` that carries `code` (SCREAMING_SNAKE_CASE), `httpStatus`, `message` and optional response `headers`. Each catalog entry becomes a subclass colocated with its owning module (e.g. `src/users/users.errors.ts`).
 - Create three filters in `src/common/filters/`:
   - `DomainExceptionFilter` (`@Catch(DomainException)`) maps to `{ statusCode: httpStatus, error: code, message }`.
   - `HttpExceptionFilter` (`@Catch(HttpException)`) maps to `{ statusCode, error: <status name in SCREAMING_SNAKE_CASE, e.g. NOT_FOUND, TOO_MANY_REQUESTS>, message }`. It keeps the array `message` of a `ValidationException`.
   - `AllExceptionsFilter` (`@Catch()`, uses `HttpAdapterHost`) maps to 500 `{ error: 'INTERNAL_ERROR', message: 'Internal server error' }` and logs the original error with `Logger`, without leaking it.
+  - The domain and HTTP filters apply the exception's `headers`. On every 401 they set `WWW-Authenticate: Bearer` unless the exception supplies its own value (RFC 9110 §15.5.2).
 - Create `src/app.setup.ts` exporting `configureApp(app)`. It:
   - applies `cookieParser()`;
   - applies a global `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, exceptionFactory })`, whose `exceptionFactory` throws a `ValidationException` (extends `BadRequestException`) with body `{ statusCode: 400, error: 'VALIDATION_ERROR', message: string[] }`;
@@ -39,8 +40,8 @@ The SIs below say "add the `x` namespace" to mean these four steps.
 
 | File | Layer | Verifies |
 |------|-------|----------|
-| src/common/filters/domain-exception.filter.spec.ts | Unit | domain exception mapped to its status, code and message |
-| src/common/filters/http-exception.filter.spec.ts | Unit | 404/401/429 mapped to status-derived codes; validation message array preserved |
+| src/common/filters/domain-exception.filter.spec.ts | Unit | domain exception mapped to its status, code and message; exception headers applied; 401 gets `WWW-Authenticate: Bearer` by default |
+| src/common/filters/http-exception.filter.spec.ts | Unit | 404/401/429 mapped to status-derived codes; validation message array preserved; 401 gets `WWW-Authenticate: Bearer` |
 | src/common/filters/all-exceptions.filter.spec.ts | Unit | unknown error becomes 500 `INTERNAL_ERROR`; original message not exposed |
 | test/error-format.e2e-spec.ts | E2E | unknown route returns the uniform 404 shape through `configureApp` |
 
@@ -208,7 +209,7 @@ The SIs below say "add the `x` namespace" to mean these four steps.
 - Implement `AccessTokenService`:
   - `sign(userId)` signs `{ sub, typ: 'access' }` with `signAsync`.
   - `verify(token)` calls `verifyAsync` and rejects any payload whose `typ` isn't `access`.
-- Implement `JwtAuthGuard` (`CanActivate`). It reads `Authorization: Bearer <token>` and verifies it with `AccessTokenService`. It throws `InvalidAccessTokenException` (`INVALID_ACCESS_TOKEN`) when the header is missing or malformed or the token is expired or invalid, and otherwise sets `request.user = { id: sub }`.
+- Implement `JwtAuthGuard` (`CanActivate`). It reads `Authorization: Bearer <token>` and verifies it with `AccessTokenService`. It throws `InvalidAccessTokenException` (`INVALID_ACCESS_TOKEN`) when the header is missing or malformed or the token is expired or invalid, and otherwise sets `request.user = { id: sub }`. When a token was presented but failed verification, the exception carries `WWW-Authenticate: Bearer error="invalid_token"` (RFC 6750 §3); a missing or malformed header gets the plain `Bearer` default.
 - Create the `@CurrentUser()` param decorator in `src/auth/jwt/current-user.decorator.ts` (`createParamDecorator`), which returns `request.user`.
 
 **Tests:**
@@ -216,7 +217,7 @@ The SIs below say "add the `x` namespace" to mean these four steps.
 | File | Layer | Verifies |
 |------|-------|----------|
 | src/auth/jwt/access-token.service.spec.ts | Unit | real `JwtService` with test config: payload has `sub` and `typ: access`; `exp − iat` = 900; token signed with another secret rejected; a token with `typ: refresh` rejected |
-| src/auth/jwt/jwt-auth.guard.spec.ts | Unit | missing header, non-Bearer scheme, expired token and garbage token → `INVALID_ACCESS_TOKEN`; valid token sets `request.user` |
+| src/auth/jwt/jwt-auth.guard.spec.ts | Unit | missing header, non-Bearer scheme, expired token and garbage token → `INVALID_ACCESS_TOKEN`; expired and garbage tokens carry `error="invalid_token"`; valid token sets `request.user` |
 | src/auth/jwt/jwt-auth.module.spec.ts | Unit | module compiles with `JwtModule.registerAsync` and the `jwt` namespace |
 
 **Dependencies:** SI-02.1
@@ -279,7 +280,7 @@ The SIs below say "add the `x` namespace" to mean these four steps.
   4. `ActionTokensService.issue(email_confirmation)`.
   Map `isUniqueViolation(err, 'UQ_users_email')` to `EmailAlreadyExistsException`. On `isUniqueViolation(err, 'UQ_channels_handle')`, which happens when concurrent registrations race for a handle, retry the whole transaction up to 5 times.
 - After commit, call `MailService.sendEmailConfirmation` inside `try/catch`. A failure is logged with `Logger.warn` (user id only, no token) and doesn't change the response.
-- Create `AuthController` (`@Controller('auth')`) with `POST /auth/register` → 201 `{ id, email, emailConfirmedAt, channel: { id, handle, name } }`. Wire `AuthModule` imports: `UsersModule`, `ChannelsModule`, `MailModule`, `JwtAuthModule`.
+- Create `AuthController` (`@Controller('auth')`) with `POST /auth/register` → 201 with the `User` representation (API Contracts → Representations), the same shape `GET /users/me` returns, marked `@Header('Cache-Control', 'no-store')` because the body carries the user's email. Wire `AuthModule` imports: `UsersModule`, `ChannelsModule`, `MailModule`, `JwtAuthModule`.
 - Add `test/utils/db-cleanup.ts`, which runs `TRUNCATE users, channels, user_action_tokens, refresh_tokens RESTART IDENTITY CASCADE` through the app's `DataSource` and is used in E2E `beforeEach`.
 
 **Tests:**
@@ -288,13 +289,13 @@ The SIs below say "add the `x` namespace" to mean these four steps.
 |------|-------|----------|
 | src/auth/registration.service.spec.ts | Unit | email unique violation → `EMAIL_ALREADY_EXISTS`; handle unique violation retried then succeeds; mail failure logged and the result still returned |
 | src/auth/registration.service.integration-spec.ts | Integration | user, channel and token committed together; a failure in channel creation leaves no user row; two concurrent registrations with the same email → one user, one channel |
-| test/auth-register.e2e-spec.ts | E2E | 201 body shape; 409 duplicate (case-insensitive); 400 validation wiring; confirmation email in Mailpit |
+| test/auth-register.e2e-spec.ts | E2E | 201 body shape + `Cache-Control: no-store`; 409 duplicate (case-insensitive); 400 validation wiring; confirmation email in Mailpit |
 | src/auth/auth.module.spec.ts | Unit | (updated) module compiles with all feature imports |
 
 **Dependencies:** SI-02.1, SI-02.2, SI-02.4, SI-02.5
 
 **Acceptance criteria:**
-- `POST /auth/register` with `{ email: "Ana@Mail.com ", password: "12345678" }` returns 201 with `{ id, email: "ana@mail.com", emailConfirmedAt: null, channel: { id, handle: "ana", name: "ana" } }`
+- `POST /auth/register` with `{ email: "Ana@Mail.com ", password: "12345678" }` returns 201 with `{ id, email: "ana@mail.com", emailConfirmedAt: null, createdAt, channel: { id, handle: "ana", name: "ana", description: null } }` and `Cache-Control: no-store`
 - `POST /auth/register` with an email that differs from an existing one only by case returns 409 with `EMAIL_ALREADY_EXISTS`
 - `POST /auth/register` with a 7-character password returns 400 with `VALIDATION_ERROR`
 - Registering a new user causes a confirmation email to be delivered to the registered address, containing a `${APP_FRONTEND_URL}/confirm-email?token=` link
@@ -347,28 +348,28 @@ The SIs below say "add the `x` namespace" to mean these four steps.
   - If the password is right but the email is unconfirmed, throw `EmailNotConfirmedException`.
   - Otherwise, issue an access token and a refresh token in a new family.
 - Implement `SessionService.refresh(rawToken)` → `RefreshTokensService.rotate` plus a new access token, and `SessionService.logout(userId)` → `revokeAllForUser`.
-- Create the cookie helper in `src/auth/refresh-cookie.ts`, which sets and clears the cookie `refresh_token` with `httpOnly: true`, `sameSite: 'strict'`, `path: '/auth'`, `secure: nodeEnv === 'production'` and `maxAge` = `JWT_REFRESH_TTL` × 1000.
+- Create the cookie helper in `src/auth/refresh-cookie.ts`, which sets and clears the cookie `refresh_token` with `httpOnly: true`, `sameSite: 'strict'`, `path: '/auth'`, `secure: nodeEnv === 'production'` and `maxAge` = `JWT_REFRESH_TTL` × 1000. Clearing uses `res.clearCookie` with the same `httpOnly`, `sameSite`, `path` and `secure` values; Express 5 ignores `maxAge` there and sends an `Expires` in the past.
 - Add these endpoints to `AuthController`:
-  - `POST /auth/login` (200): returns `{ accessToken, tokenType: 'Bearer', expiresIn }` and sets the cookie.
-  - `POST /auth/refresh` (200): reads `req.cookies.refresh_token`, returns the same body and sets the rotated cookie. A missing cookie → `INVALID_REFRESH_TOKEN`.
+  - `POST /auth/login` (200): returns the `TokenResponse` representation and sets the cookie.
+  - `POST /auth/refresh` (200): reads `req.cookies.refresh_token`, returns `TokenResponse` and sets the rotated cookie. A missing cookie → `INVALID_REFRESH_TOKEN`.
   - `POST /auth/logout` (204, `@UseGuards(JwtAuthGuard)`): uses `@CurrentUser()` and clears the cookie.
-  Use `@Res({ passthrough: true })` to set cookies.
+  Use `@Res({ passthrough: true })` to set cookies, and `@Header('Cache-Control', 'no-store')` on login and refresh, because their bodies carry a token.
 
 **Tests:**
 
 | File | Layer | Verifies |
 |------|-------|----------|
 | src/auth/session.service.spec.ts | Unit | unknown email calls `verifyDummy` and gives `INVALID_CREDENTIALS`; wrong password gives `INVALID_CREDENTIALS`; unconfirmed with right password gives `EMAIL_NOT_CONFIRMED`; success issues a new family |
-| test/auth-session.e2e-spec.ts | E2E | login 200 + `Set-Cookie` attributes; 401/403 branches; refresh 200 with rotation; reuse 401; missing cookie 401; logout 204 revokes every session; 400 validation wiring |
+| test/auth-session.e2e-spec.ts | E2E | login 200 + `Set-Cookie` attributes + `Cache-Control: no-store`; 401 (with `WWW-Authenticate`) and 403 branches; refresh 200 with rotation; reuse 401; missing cookie 401; logout 204 revokes every session; 400 validation wiring |
 
 **Dependencies:** SI-02.6, SI-02.7, SI-02.9
 
 **Acceptance criteria:**
-- `POST /auth/login` with a confirmed user's credentials returns 200 with `{ accessToken, tokenType: "Bearer", expiresIn: 900 }` and `Set-Cookie: refresh_token=…; HttpOnly; SameSite=Strict; Path=/auth`
-- `POST /auth/login` with a non-existent email returns 401 with `INVALID_CREDENTIALS`, the same status and code as a wrong password, so email existence isn't revealed
+- `POST /auth/login` with a confirmed user's credentials returns 200 with `{ accessToken, tokenType: "Bearer", expiresIn: 900 }`, `Cache-Control: no-store` and `Set-Cookie: refresh_token=…; HttpOnly; SameSite=Strict; Path=/auth`
+- `POST /auth/login` with a non-existent email returns 401 with `INVALID_CREDENTIALS` and `WWW-Authenticate: Bearer`, the same status, code and headers as a wrong password, so email existence isn't revealed
 - `POST /auth/login` with correct credentials of an unconfirmed user returns 403 with `EMAIL_NOT_CONFIRMED`
 - `POST /auth/login` with an unconfirmed user and a wrong password returns 401 with `INVALID_CREDENTIALS`, not 403
-- `POST /auth/refresh` with a valid `refresh_token` cookie returns 200 with a new access token and a different `refresh_token` cookie
+- `POST /auth/refresh` with a valid `refresh_token` cookie returns 200 with a new access token, `Cache-Control: no-store` and a different `refresh_token` cookie
 - `POST /auth/refresh` with an already-used refresh cookie returns 401 with `TOKEN_REUSE_DETECTED`; the newer cookie of that session then also returns 401 with `INVALID_REFRESH_TOKEN`
 - `POST /auth/refresh` without the cookie returns 401 with `INVALID_REFRESH_TOKEN`
 - `POST /auth/logout` with a valid access token returns 204 with no response body, and the cookie is cleared; refresh cookies from every one of the user's sessions now return 401 with `INVALID_REFRESH_TOKEN`
@@ -381,7 +382,7 @@ The SIs below say "add the `x` namespace" to mean these four steps.
 **Description:** Expose `GET /users/me` as the authenticated profile endpoint and the first route guarded by `JwtAuthGuard` outside auth (TD-25).
 
 **Technical actions:**
-- Create `UsersController` (`@Controller('users')`) with `GET /users/me` guarded by `JwtAuthGuard`. It reads `@CurrentUser()` and returns `{ id, email, emailConfirmedAt, createdAt, channel: { id, handle, name, description } }`.
+- Create `UsersController` (`@Controller('users')`) with `GET /users/me` guarded by `JwtAuthGuard` and marked `@Header('Cache-Control', 'no-store')` (personal data). It reads `@CurrentUser()` and returns the `User` representation (API Contracts → Representations).
 - Implement `UsersService.getProfile(userId)`, which combines `findById` and `ChannelsService.findByUserId`. When the user no longer exists, throw `InvalidAccessTokenException` (401).
 - Update `UsersModule` to import `JwtAuthModule` and `ChannelsModule`. Confirm there's no circular import: `ChannelsModule` doesn't import `UsersModule`.
 
@@ -389,15 +390,15 @@ The SIs below say "add the `x` namespace" to mean these four steps.
 
 | File | Layer | Verifies |
 |------|-------|----------|
-| test/users.e2e-spec.ts | E2E | 200 profile shape; 401 without a token, with an expired token, with a refresh JWT used as bearer, and after the user is deleted |
+| test/users.e2e-spec.ts | E2E | 200 profile shape + `Cache-Control: no-store`; 401 with the matching `WWW-Authenticate` value without a token, with an expired token, with a refresh JWT used as bearer, and after the user is deleted |
 | src/users/users.module.spec.ts | Unit | (updated) compiles with `JwtAuthModule` and `ChannelsModule` |
 
 **Dependencies:** SI-02.10
 
 **Acceptance criteria:**
-- `GET /users/me` with a valid access token returns 200 with `{ id, email, emailConfirmedAt, createdAt, channel: { id, handle, name, description: null } }` and no `passwordHash`
-- `GET /users/me` without an `Authorization` header returns 401 with `INVALID_ACCESS_TOKEN`
-- `GET /users/me` with the refresh JWT sent as a bearer token returns 401 with `INVALID_ACCESS_TOKEN`
+- `GET /users/me` with a valid access token returns 200 with `{ id, email, emailConfirmedAt, createdAt, channel: { id, handle, name, description: null } }`, `Cache-Control: no-store` and no `passwordHash`
+- `GET /users/me` without an `Authorization` header returns 401 with `INVALID_ACCESS_TOKEN` and `WWW-Authenticate: Bearer`
+- `GET /users/me` with the refresh JWT sent as a bearer token returns 401 with `INVALID_ACCESS_TOKEN` and `WWW-Authenticate: Bearer error="invalid_token"`
 - `GET /users/me` with a valid token of a deleted user returns 401 with `INVALID_ACCESS_TOKEN`
 
 ---
@@ -444,20 +445,21 @@ The SIs below say "add the `x` namespace" to mean these four steps.
 **Technical actions:**
 - Install `@nestjs/throttler@^6.8.0`. Add the `throttle` namespace in `src/auth/`: `THROTTLE_TTL_MS` (default 60000), `THROTTLE_LIMIT` (default 10), `THROTTLE_STRICT_LIMIT` (default 5). Set high values in `.env.test` (`THROTTLE_LIMIT=1000`, `THROTTLE_STRICT_LIMIT=1000`) so other suites aren't throttled.
 - In `AuthModule`, register `ThrottlerModule.forRootAsync({ inject: [throttleConfig.KEY], useFactory })` with two named throttlers: `default` and `strict`, both using `THROTTLE_TTL_MS` with their own limits. Don't register `ThrottlerGuard` as `APP_GUARD`, so the limits stay scoped to auth.
-- On `AuthController`, apply `@UseGuards(ThrottlerGuard)` and `@SkipThrottle({ strict: true })`. On `login`, `forgot-password` and `resend-confirmation`, apply `@SkipThrottle({ strict: false })` so both tiers apply there. Decorators are keyed by throttler name, as v6 requires.
+- Create `AuthThrottlerGuard` in `src/auth/auth-throttler.guard.ts`, extending `ThrottlerGuard` and overriding `throwThrottlingException` to set the standard `Retry-After` header (seconds, from `timeToBlockExpire`) before throwing. v6.8.0 names the header `Retry-After-<name>` for every throttler except `default`, so a `strict` block would otherwise send only `Retry-After-strict`.
+- On `AuthController`, apply `@UseGuards(AuthThrottlerGuard)` and `@SkipThrottle({ strict: true })`. On `login`, `forgot-password` and `resend-confirmation`, apply `@SkipThrottle({ strict: false })` so both tiers apply there. Decorators are keyed by throttler name, as v6 requires.
 - Confirm that the 429 response passes through `HttpExceptionFilter` as `{ statusCode: 429, error: 'TOO_MANY_REQUESTS', message }`.
 
 **Tests:**
 
 | File | Layer | Verifies |
 |------|-------|----------|
-| test/auth-throttle.e2e-spec.ts | E2E | with `throttleConfig.KEY` overridden to low limits: 6th login in the window → 429 shape; 11th register → 429; `GET /health` and `GET /users/me` never throttled |
+| test/auth-throttle.e2e-spec.ts | E2E | with `throttleConfig.KEY` overridden to low limits: 6th login in the window → 429 shape with a standard `Retry-After`; 11th register → 429; `GET /health` and `GET /users/me` never throttled |
 | src/auth/auth.module.spec.ts | Unit | (updated) compiles with `ThrottlerModule.forRootAsync` |
 
 **Dependencies:** SI-02.9, SI-02.10, SI-02.12
 
 **Acceptance criteria:**
-- With default limits, the 6th `POST /auth/login` from the same IP within 60s returns 429 with `{ statusCode: 429, error: "TOO_MANY_REQUESTS", message }`
+- With default limits, the 6th `POST /auth/login` from the same IP within 60s returns 429 with `{ statusCode: 429, error: "TOO_MANY_REQUESTS", message }` and a `Retry-After` header holding a positive number of seconds
 - With default limits, the 11th `POST /auth/register` from the same IP within 60s returns 429; the 6th still succeeds
 - `GET /health` and `GET /users/me` aren't rate-limited by these throttlers
 - Starting the app with `THROTTLE_LIMIT=abc` exits non-zero with a validation error naming `THROTTLE_LIMIT`
@@ -575,6 +577,28 @@ All primary keys use `gen_random_uuid()`; all timestamps are `timestamptz`.
 
 ### API Contracts
 
+Every request and response body is `application/json`. Fields are camelCase, ids are strings, timestamps are ISO-8601 UTC strings, and a field with no value is `null`, never omitted.
+
+#### Representations
+
+**User**
+- id: string (uuid)
+- email: string
+- emailConfirmedAt: string (ISO-8601 UTC) | null
+- createdAt: string (ISO-8601 UTC)
+- channel: Channel
+
+**Channel**
+- id: string (uuid)
+- handle: string
+- name: string
+- description: string | null
+
+**TokenResponse**
+- accessToken: string (JWT)
+- tokenType: "Bearer"
+- expiresIn: number (seconds, 900)
+
 #### POST /auth/register (SI-02.8)
 
 **Request headers:**
@@ -584,13 +608,12 @@ All primary keys use `gen_random_uuid()`; all timestamps are `timestamptz`.
 - email: string, required — trimmed and lowercased, valid email, max 254
 - password: string, required — 8–128 characters
 
-**Response 201:**
-- id: uuid
-- email: string
-- emailConfirmedAt: null
-- channel: { id: uuid, handle: string, name: string }
+**Response 201:** User (`emailConfirmedAt` and `channel.description` are `null`)
 
-_No `Location` header: there's no `GET /users/:id` in this phase._
+**Response headers:**
+- Cache-Control: no-store
+
+_No `Location` header: there's no `GET /users/:id` in this phase, and `/users/me` can't serve as one because it depends on the caller's access token, which registration doesn't issue._
 
 **Error responses:**
 - 409 EMAIL_ALREADY_EXISTS: email already registered
@@ -617,7 +640,7 @@ _No `Location` header: there's no `GET /users/:id` in this phase._
 
 **Error responses:**
 - 400 validation error
-- 429 TOO_MANY_REQUESTS (strict tier)
+- 429 TOO_MANY_REQUESTS (strict tier) — with `Retry-After`
 
 #### POST /auth/login (SI-02.10)
 
@@ -625,33 +648,32 @@ _No `Location` header: there's no `GET /users/:id` in this phase._
 - email: string, required — valid email
 - password: string, required — non-empty, max 128
 
-**Response 200:**
-- accessToken: string (JWT)
-- tokenType: "Bearer"
-- expiresIn: number (seconds, 900)
+**Response 200:** TokenResponse
 
 **Response headers:**
 - Set-Cookie: `refresh_token=<jwt>; HttpOnly; SameSite=Strict; Path=/auth; Max-Age=604800` (+ `Secure` in production)
+- Cache-Control: no-store
 
 **Error responses:**
-- 401 INVALID_CREDENTIALS: unknown email or wrong password
+- 401 INVALID_CREDENTIALS: unknown email or wrong password — with `WWW-Authenticate: Bearer`
 - 403 EMAIL_NOT_CONFIRMED: correct credentials, email unconfirmed
 - 400 validation error
-- 429 TOO_MANY_REQUESTS (strict tier)
+- 429 TOO_MANY_REQUESTS (strict tier) — with `Retry-After`
 
 #### POST /auth/refresh (SI-02.10)
 
 **Request headers:**
 - Cookie: refresh_token=<jwt>
 
-**Response 200:** same body as login
+**Response 200:** TokenResponse
 
 **Response headers:**
-- Set-Cookie: rotated `refresh_token` (same attributes)
+- Set-Cookie: rotated `refresh_token=<jwt>; HttpOnly; SameSite=Strict; Path=/auth; Max-Age=604800` (+ `Secure` in production)
+- Cache-Control: no-store
 
 **Error responses:**
-- 401 INVALID_REFRESH_TOKEN: cookie missing, bad signature, expired, unknown or revoked
-- 401 TOKEN_REUSE_DETECTED: already-rotated token presented; its family is revoked
+- 401 INVALID_REFRESH_TOKEN: cookie missing, bad signature, expired, unknown or revoked — with `WWW-Authenticate: Bearer`
+- 401 TOKEN_REUSE_DETECTED: already-rotated token presented; its family is revoked — with `WWW-Authenticate: Bearer`
 
 #### POST /auth/logout (SI-02.10)
 
@@ -661,10 +683,10 @@ _No `Location` header: there's no `GET /users/:id` in this phase._
 **Response 204:** no body
 
 **Response headers:**
-- Set-Cookie: `refresh_token=; Path=/auth; Expires=<past>` (cleared)
+- Set-Cookie: `refresh_token=; HttpOnly; SameSite=Strict; Path=/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT` (+ `Secure` in production) — clears the cookie
 
 **Error responses:**
-- 401 INVALID_ACCESS_TOKEN
+- 401 INVALID_ACCESS_TOKEN — with `WWW-Authenticate: Bearer` (no token) or `Bearer error="invalid_token"` (token presented but invalid)
 
 #### POST /auth/forgot-password (SI-02.12)
 
@@ -675,7 +697,7 @@ _No `Location` header: there's no `GET /users/:id` in this phase._
 
 **Error responses:**
 - 400 validation error
-- 429 TOO_MANY_REQUESTS (strict tier)
+- 429 TOO_MANY_REQUESTS (strict tier) — with `Retry-After`
 
 #### POST /auth/reset-password (SI-02.12)
 
@@ -691,20 +713,20 @@ _No `Location` header: there's no `GET /users/:id` in this phase._
 
 #### GET /users/me (SI-02.11)
 
+_Alias of the authenticated user's `User` resource; the canonical `GET /users/:id` isn't part of this phase._
+
 **Request headers:**
 - Authorization: Bearer <access_token>
 
-**Response 200:**
-- id: uuid
-- email: string
-- emailConfirmedAt: string (ISO-8601) | null
-- createdAt: string (ISO-8601)
-- channel: { id: uuid, handle: string, name: string, description: string | null }
+**Response 200:** User
+
+**Response headers:**
+- Cache-Control: no-store
 
 **Error responses:**
-- 401 INVALID_ACCESS_TOKEN: missing, malformed, expired or non-access token, or the user no longer exists
+- 401 INVALID_ACCESS_TOKEN: missing, malformed, expired or non-access token, or the user no longer exists — with `WWW-Authenticate: Bearer` (no token) or `Bearer error="invalid_token"` (token presented but invalid)
 
-_Every `/auth/*` endpoint can also return 429 TOO_MANY_REQUESTS (default tier)._
+_Every `/auth/*` endpoint can also return 429 TOO_MANY_REQUESTS (default tier), always with a standard `Retry-After` header in seconds._
 
 ---
 
@@ -734,6 +756,8 @@ _Every `/auth/*` endpoint can also return 429 TOO_MANY_REQUESTS (default tier)._
 - Validation failures use `error: "VALIDATION_ERROR"` with `message: string[]`.
 - Other framework `HttpException`s use the status name in SCREAMING_SNAKE_CASE (`NOT_FOUND`, `UNAUTHORIZED`, `TOO_MANY_REQUESTS`, …).
 - Unknown errors become `500 INTERNAL_ERROR` with a fixed message.
+- Every 401 carries `WWW-Authenticate: Bearer`, or `Bearer error="invalid_token"` when an access token was presented but failed verification.
+- Every 429 carries a standard `Retry-After` header in seconds.
 - `GET /health` keeps the Terminus body.
 
 | Code | HTTP | Message | Trigger |
@@ -773,6 +797,7 @@ SI-02.15 (after SI-02.11, SI-02.13, SI-02.14)
 ## Deliverables
 
 - [ ] Every error response, including 404, 429 and 500, uses `{ statusCode, error, message }`; validation errors use `VALIDATION_ERROR`
+- [ ] Every 401 carries `WWW-Authenticate`, every 429 carries `Retry-After`, and every response with a token or the user's data (register, login, refresh, `/users/me`) carries `Cache-Control: no-store`
 - [ ] `users`, `channels`, `user_action_tokens` and `refresh_tokens` are created by migrations registered in the barrel
 - [ ] Registration creates user + channel + confirmation token atomically, with a unique `[a-z0-9_]` handle, and sends the confirmation email via Mailpit
 - [ ] Email confirmation and resend work; login is blocked until the email is confirmed

@@ -291,3 +291,33 @@ mas antes, ele mandou compactar a sessão
 /compact
 ```
 
+## Refresh Token opaque
+
+No caso dele, a IA tomou decisões de usar o Refresh Token opaque e então ele fez o script abaixo pra mudar pra JWT.
+
+```
+nesta linha temos a menção de um refresh token opaco, não definimos isto nas specs
+```
+
+## Contratos de API
+
+No plano dele, o contrato de sucesso retornava status code 200 com uma mensagem email enviado com sucesso. Entao ele mandou esse prompt para ajustar
+
+```
+No plano de impl. @docs/phases/phase-02-auth.md , temos                       
+    no contrato da api, mensagem redundante quando temos                        
+    sucesso da operação, isto não é uma boa prática do rest.                    
+    Se a operação foi feita com sucesso e não temos nada a                      
+    retornar na resposta http, podemos usar o status code                       
+    204. Este é apenas um exemplo, me ajude a pensar padrões                    
+    do REST que deveríamos estar especificados no                               
+    @.claude/skills/plan-phase/SKILL.md para que ela não                        
+    cometa estes erros, ou seja, siga as boas práticas do                       
+    REST  
+```    
+
+Apos o ajuste da skill plan-phase, ele mandou esse script
+
+```    
+/plan-phase Atualizar a api do contrato seguindo as novas diretrizes. Atualize o @docs/phases/phase-02-auth.md
+```    
