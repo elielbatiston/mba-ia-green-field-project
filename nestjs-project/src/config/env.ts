@@ -11,15 +11,6 @@ const envSchema = Joi.object<Env>().keys({
   ...databaseEnvFragment,
 });
 
-function deepFreeze<T extends object>(value: T): Readonly<T> {
-  for (const child of Object.values(value)) {
-    if (typeof child === 'object' && child !== null) {
-      deepFreeze(child);
-    }
-  }
-  return Object.freeze(value);
-}
-
 /**
  * Validates `source` once and returns the coerced, read-only env.
  * Throws a single error listing every invalid or missing key.
@@ -27,19 +18,13 @@ function deepFreeze<T extends object>(value: T): Readonly<T> {
 export function loadEnv(
   source: Record<string, string | undefined> = process.env,
 ): Readonly<Env> {
-  const result = envSchema.validate(source, {
-    abortEarly: false,
-    convert: true,
-    allowUnknown: true,
-    stripUnknown: true,
-  });
-
-  if (result.error) {
-    const details = result.error.details.map((d) => d.message).join('; ');
-    throw new Error(`Invalid environment configuration: ${details}`);
-  }
-
-  return deepFreeze(result.value);
+  const env = Joi.attempt(
+    source,
+    envSchema,
+    'Invalid environment configuration:',
+    { abortEarly: false, stripUnknown: true },
+  );
+  return Object.freeze(env);
 }
 
 let cached: Readonly<Env> | undefined;

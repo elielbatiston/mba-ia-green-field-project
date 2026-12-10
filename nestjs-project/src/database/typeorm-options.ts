@@ -8,14 +8,9 @@ export function buildTypeOrmOptions(
 ): DataSourceOptions {
   return {
     type: 'postgres',
-    host: config.host,
-    port: config.port,
-    username: config.username,
-    password: config.password,
-    database: config.database,
+    ...config,
     synchronize: false,
     migrations,
-    migrationsTableName: 'migrations',
     migrationsTransactionMode: 'all',
   };
 }

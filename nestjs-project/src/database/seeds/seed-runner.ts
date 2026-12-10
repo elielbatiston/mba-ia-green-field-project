@@ -2,6 +2,13 @@ import { Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Seeder } from './seeder.interface';
 
+/** Seeding policy, shared by the CLI (before connecting) and SeedRunner. */
+export function assertSeedingAllowed(nodeEnv: string): void {
+  if (nodeEnv === 'production') {
+    throw new Error('Seeding is disabled when NODE_ENV=production');
+  }
+}
+
 export class SeedRunner {
   private readonly logger = new Logger(SeedRunner.name);
 
@@ -12,9 +19,7 @@ export class SeedRunner {
   ) {}
 
   async run(): Promise<number> {
-    if (this.nodeEnv === 'production') {
-      throw new Error('Seeding is disabled when NODE_ENV=production');
-    }
+    assertSeedingAllowed(this.nodeEnv);
 
     for (const seeder of this.seeders) {
       this.logger.log(`Running seeder: ${seeder.name}`);

@@ -195,3 +195,17 @@ Liste o caminho do arquivo
 exclua essa memoria
 ```
 
+## Skill simplify do Claude
+
+Ele pesquisou por plan e abriu o [skill-simplify.md](https://github.com/Piebald-AI/claude-code-system-prompts/blob/89eae92679ff71fc9da7d092a3dff041db8e0e53/system-prompts/skill-simplify.md)
+
+OBS: Essa skill não existe mais, peguei o link da versão de maio.
+
+Na versão atual o arquivo chama [agent-prompt-simplify-slash-command.md](https://github.com/Piebald-AI/claude-code-system-prompts/blob/main/system-prompts/agent-prompt-simplify-slash-command.md)
+
+Para executar o simplify os arquivos não poderiam estar comitados senão ele não executa
+
+```
+/simplify
+```
+

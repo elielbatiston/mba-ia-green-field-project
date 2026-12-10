@@ -1,15 +1,13 @@
 import appConfig from '../../config/app.config';
 import dataSource from '../data-source';
 import { seeders } from './index';
-import { SeedRunner } from './seed-runner';
+import { assertSeedingAllowed, SeedRunner } from './seed-runner';
 
 async function main() {
   const { nodeEnv } = appConfig();
 
   // Check the guard before opening any connection.
-  if (nodeEnv === 'production') {
-    throw new Error('Seeding is disabled when NODE_ENV=production');
-  }
+  assertSeedingAllowed(nodeEnv);
 
   await dataSource.initialize();
   try {

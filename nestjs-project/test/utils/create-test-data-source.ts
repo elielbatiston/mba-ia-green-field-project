@@ -1,8 +1,6 @@
-import { DataSource, EntitySchema } from 'typeorm';
+import { DataSource, DataSourceOptions } from 'typeorm';
 import databaseConfig from '../../src/database/database.config';
 import { buildTypeOrmOptions } from '../../src/database/typeorm-options';
-
-type EntityClass = Parameters<typeof DataSource.prototype.getRepository>[0];
 
 /**
  * Builds a DataSource for integration specs. Entities are passed explicitly
@@ -10,12 +8,10 @@ type EntityClass = Parameters<typeof DataSource.prototype.getRepository>[0];
  * call `dataSource.runMigrations()` after `initialize()`; never synchronize.
  */
 export function createTestDataSource(
-  entities: (EntityClass | EntitySchema)[] = [],
+  entities: DataSourceOptions['entities'] = [],
 ): DataSource {
   return new DataSource({
     ...buildTypeOrmOptions(databaseConfig()),
-    entities: entities as never[],
-    synchronize: false,
-    migrationsRun: false,
+    entities,
   });
 }

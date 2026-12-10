@@ -1,8 +1,7 @@
 import { resolve } from 'path';
 import { config } from 'dotenv';
 
-// dotenv never overrides already-set variables, so loading .env.test first
-// makes its values win over .env.
+// With several paths the first file wins and set variables are never
+// overridden, so .env.test values take precedence over .env.
 const root = resolve(__dirname, '..');
-config({ path: resolve(root, '.env.test') });
-config({ path: resolve(root, '.env') });
+config({ path: [resolve(root, '.env.test'), resolve(root, '.env')] });
