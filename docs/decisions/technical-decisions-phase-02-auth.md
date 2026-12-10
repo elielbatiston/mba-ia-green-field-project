@@ -3,7 +3,7 @@ scope_type: phase
 related_phases: [2]
 status: decided
 date: 2026-04-07
-scope_description: "Backend foundation for account lifecycle: password hashing, JWT auth, refresh-token rotation, email-confirmation/reset tokens, transactional email, request validation, error contract, rate limiting, and nickname generation."
+scope_description: "Backend foundation for account lifecycle: password hashing, JWT auth, refresh-token rotation and transport, email-confirmation/reset tokens, transactional email, request validation, error contract, rate limiting, channel-handle generation, token cleanup, and CommonJS-compatible library versions."
 ---
 
 # Technical Decisions — Phase 02: Cadastro, Login e Gerenciamento de Conta
@@ -11,7 +11,9 @@ scope_description: "Backend foundation for account lifecycle: password hashing, 
 _Subprojects in scope:_
 
 - `nestjs-project/` — backend that delivers all account-lifecycle endpoints (register, confirm, login, refresh, logout, password reset) plus transactional email, request validation, error filter, throttling, and channel-handle generation.
-- `next-frontend/` — Frontend deferred: registration, login, confirmation and password-recovery screens (`Telas de cadastro, login, confirmação de conta e recuperação de senha`) will be addressed in a future phase when `next-frontend/` is initialized. No open decision in this document.
+- `next-frontend/` — Frontend deferred: registration, login, confirmation and password-recovery screens (`Telas de cadastro, login, confirmação de conta e recuperação de senha`) will be addressed in a future phase when `next-frontend/` is initialized. No Frontend-scope TD here; the Cross-layer TDs (TD-07, TD-11, TD-15, TD-23) already fix the contract those screens will consume.
+
+> TD-01 – TD-10 come from the research round of 2026-04-07. TD-11 – TD-25 were decided on 2026-12-10 during `/plan-phase` validation for Phase 02. TD-26 – TD-27 were adopted with the approval of `docs/phases/phase-02-auth.md` the same day.
 
 ---
 
@@ -97,6 +99,9 @@ _Subprojects in scope:_
 **Recommendation:** **Option A (Refresh Token Rotation)** — Provides the strongest security model with automatic theft detection. The DB write overhead is acceptable for a video platform (auth refresh is infrequent vs. video operations). PostgreSQL is already in the stack, so no new infrastructure needed. Race conditions can be mitigated with a short grace period for the old token.
 
 **Decision:** A (Refresh Token Rotation)
+
+**Revisions:**
+- 2026-12-10 — Reuse of an already-rotated token revokes only that token's family, not every token of the user, and there is no grace period; concurrent refreshes are serialized by a row lock. Rationale: settled during Phase 02 planning; see TD-13.
 
 ---
 
@@ -212,6 +217,9 @@ _Subprojects in scope:_
 
 **Decision:** A (Custom Domain Exception Filter)
 
+**Revisions:**
+- 2026-12-10 — Framework `HttpException`s and unknown errors are also normalized to `{ statusCode, error, message }`, through an `HttpException` filter and a catch-all filter. Rationale: closes the inconsistency listed in Option A's cons; see TD-23.
+
 ---
 
 ## TD-08: Rate Limiting Strategy
@@ -237,6 +245,9 @@ _Subprojects in scope:_
 **Recommendation:** **Option A (@nestjs/throttler)** — Native NestJS integration is decisive: the guard system allows scoping rate limiting to `AuthModule` only via module-level `APP_GUARD`, with `@SkipThrottle()` for exemptions. The project is single-instance with no distributed requirements, so in-memory storage is sufficient. Using express-rate-limit would bypass NestJS's DI and guard lifecycle for no clear benefit.
 
 **Decision:** A (@nestjs/throttler)
+
+**Revisions:**
+- 2026-12-10 — `ThrottlerGuard` is applied with `@UseGuards` on `AuthController` instead of being registered as `APP_GUARD`. Rationale: an `APP_GUARD` provider is global no matter which module declares it, so it can't scope limits to `AuthModule` as the Recommendation assumed. Limits and tiers are in TD-21.
 
 ---
 
@@ -301,116 +312,495 @@ _Subprojects in scope:_
 
 ---
 
-## Planning Clarifications (TD-11 – TD-25)
+## TD-11: Token Transport
 
-> Decided on 2026-12-10, during `/plan-phase` validation for Phase 02. TD-01 – TD-10 left these gaps open, and the user chose each answer directly. They are recorded here as hard constraints for `docs/phases/phase-02-auth.md` and for later phases.
-
-### TD-11: Token Transport
+**Scope:** Cross-layer
 
 **Capability:** Login e controle de sessão do usuário
-**Context:** TD-03/TD-09 don't say how tokens reach the client.
-**Decision:** The access token is returned in the JSON body. The refresh JWT goes in an HttpOnly cookie `refresh_token` with `SameSite=Strict` and `Path=/auth`, and with `Secure` only when `NODE_ENV=production`. `/auth/refresh` reads the cookie.
 
-### TD-12: Token Lifetimes
+**Context:** TD-03 and TD-09 define how refresh tokens rotate and what format they use, but not how either token reaches the client. The backend sets the transport, and the future `next-frontend/` login screen and HTTP client must follow it. Depends on TD-09.
+
+**Options:**
+
+### Option A: Access token in the body, refresh token in an HttpOnly cookie
+- Login and refresh return `{ accessToken, tokenType, expiresIn }`. The refresh JWT goes in an HttpOnly cookie `refresh_token` (`SameSite=Strict`, `Path=/auth`, `Secure` in production), and `/auth/refresh` reads it.
+- **Pros:** Page scripts can't read the long-lived token, so an XSS can't steal it. `SameSite=Strict` and the `/auth` path keep the cookie off every other request, so no CSRF token is needed.
+- **Cons:** Needs `cookie-parser` and cookie handling in tests. Non-browser clients must handle cookies. The frontend keeps the access token in memory and calls refresh after a page reload.
+
+### Option B: Both tokens in the JSON body
+- Login and refresh return `{ accessToken, refreshToken }`, and the client sends the refresh token in the request body.
+- **Pros:** Simplest to build and test, and works the same for every client.
+- **Cons:** The frontend has to store the refresh token itself (localStorage or a script-readable cookie), where an XSS can read it.
+
+### Option C: Both tokens in HttpOnly cookies
+- The guard also reads the access token from a cookie.
+- **Pros:** Neither token is visible to scripts.
+- **Cons:** The access cookie goes out on every request, so mutating endpoints need CSRF protection. `JwtAuthGuard` reads cookies instead of the `Authorization` header.
+
+**Recommendation:** **Option A** — keeps the 7-day token out of reach of scripts without adding CSRF machinery, because only `/auth/*` ever receives the cookie.
+
+**Decision:** A — access token in the body; refresh JWT in the `refresh_token` HttpOnly cookie (`SameSite=Strict`, `Path=/auth`, `Secure` only when `NODE_ENV=production`).
+
+---
+
+## TD-12: Token Lifetimes
+
+**Scope:** Backend
 
 **Capability:** Login e controle de sessão do usuário
-**Decision:** Access token 15 min, refresh token 7 days (every rotation issues a new 7-day token). Configured via `JWT_ACCESS_TTL` and `JWT_REFRESH_TTL`, in seconds.
 
-### TD-13: Refresh Reuse Scope and Concurrency
+**Context:** TD-03 assumes a 15-minute access token but sets no refresh lifetime. The same values drive the JWT `exp`, the cookie `Max-Age` and the `refresh_tokens.expires_at` column. Depends on TD-03 and TD-11.
+
+**Options:**
+
+### Option A: 15 minutes / 7 days
+- Access JWT lasts 15 minutes; refresh JWT lasts 7 days, and every rotation issues a new 7-day token.
+- **Pros:** A stolen refresh token works for at most a week. A user active at least weekly never has to log in again.
+- **Cons:** A user away for more than 7 days must log in again.
+
+### Option B: 15 minutes / 30 days
+- Same access lifetime with a 30-day refresh token.
+- **Pros:** Fewer forced logins for occasional users.
+- **Cons:** Four times longer window for a stolen refresh token, and more live rows in `refresh_tokens`.
+
+**Recommendation:** **Option A** — a week balances session length against how long a stolen token stays useful, and rotation already keeps active users logged in.
+
+**Decision:** A — `JWT_ACCESS_TTL=900` and `JWT_REFRESH_TTL=604800` (seconds, from env).
+
+---
+
+## TD-13: Refresh Reuse Scope and Concurrency
+
+**Scope:** Backend
 
 **Capability:** Login e controle de sessão do usuário
-**Context:** TD-03 says "all tokens for that user", while TD-09 introduces a `tokenFamily`.
-**Decision:** Reuse of an already-rotated token revokes only that token's **family** and returns `TOKEN_REUSE_DETECTED`. There is no grace window: concurrent refreshes are serialized by a row lock, and the second one counts as reuse.
 
-### TD-14: Logout Scope
+**Context:** TD-03's option text revokes "all tokens for that user" on reuse and its recommendation suggests a grace period, while TD-09 adds a token family. What gets revoked, and how two concurrent refreshes from one client behave, is still open. Depends on TD-03 and TD-09.
+
+**Options:**
+
+### Option A: Revoke the family, no grace window
+- Presenting an already-rotated token returns 401 `TOKEN_REUSE_DETECTED` and revokes every token of that family (one login session). A row lock serializes concurrent refreshes, and the second one counts as reuse.
+- **Pros:** Simple and strict. Other devices of the user stay logged in.
+- **Cons:** The client has to serialize its refresh calls, or the session ends.
+
+### Option B: Revoke every session of the user
+- On reuse, revoke all of the user's refresh tokens on every device, as TD-03's text says.
+- **Pros:** Strongest reaction to a suspected theft.
+- **Cons:** A single client bug logs the user out everywhere.
+
+### Option C: Revoke the family, with a grace window
+- Reuse within a short window (e.g. 10s) after rotation returns 401 without revoking.
+- **Pros:** Tolerates racing tabs and retries.
+- **Cons:** Needs a `replaced_at` check and a grace env var; an attacker acting inside the window isn't detected.
+
+**Recommendation:** **Option A** — theft detection stays meaningful without logging the user out of unrelated devices, and the frontend can easily serialize refresh calls.
+
+**Decision:** A — revoke the token's family, no grace window; concurrent refreshes are serialized by a pessimistic row lock.
+
+---
+
+## TD-14: Logout Scope
+
+**Scope:** Backend
 
 **Capability:** Logout
-**Decision:** `POST /auth/logout` (authenticated by access token) revokes **all** of the user's refresh tokens. Access tokens stay valid until they expire (at most 15 min).
 
-### TD-15: Email Link Target
+**Context:** The project plan lists "Logout" without saying which sessions it ends. Depends on TD-03 and TD-11.
 
-**Capability:** Confirmação de conta via e-mail; Recuperação de senha
-**Decision:** Links point to the frontend through `APP_FRONTEND_URL` (`/confirm-email?token=…`, `/reset-password?token=…`), and the frontend POSTs the token to the API. Until `next-frontend/` exists, flows are verified through Mailpit.
+**Options:**
 
-### TD-16: Login With Unconfirmed Email and Resend
+### Option A: Current session only
+- Revoke the refresh-token family of the presented session. Other devices stay logged in.
+- **Pros:** Matches what users expect from a per-device "log out".
+- **Cons:** Logout needs the refresh cookie to find the family. Another way to end every session is still needed.
 
-**Capability:** Confirmação de conta via e-mail; Login
-**Decision:** Login returns 403 `EMAIL_NOT_CONFIRMED`, but only after the password is verified (a wrong password gives 401 `INVALID_CREDENTIALS`). `POST /auth/resend-confirmation` always returns 204, and each resend invalidates the earlier confirmation tokens.
+### Option B: Every session of the user
+- `POST /auth/logout`, authenticated by the access token, revokes every refresh token of the user.
+- **Pros:** One action ends every session, which is useful after a lost device. Only the user id is needed, so the refresh cookie isn't required.
+- **Cons:** Logging out on one device logs out all the others.
 
-### TD-17: Registration Failure Path
+**Recommendation:** **Option A** — per-device logout is the common expectation.
 
-**Capability:** Cadastro de usuário; Criação automática do canal
-**Decision:** User, channel and confirmation token are written in one DB transaction, and the email is sent after commit. An SMTP failure is logged and the request still returns 201; the user can request a resend.
+**Decision:** B — logout revokes every refresh token of the user. Access tokens already issued stay valid until they expire (at most 15 minutes, TD-12).
 
-### TD-18: Duplicate Email and Normalization
+**Note:** The decision deliberately diverged from the Recommendation. The user preferred a single "log out everywhere" behavior for this phase.
+
+---
+
+## TD-15: Email Link Target
+
+**Scope:** Cross-layer
+
+**Capability:** Transversal — covers: "Confirmação de conta via e-mail com link de ativação", "Recuperação de senha: solicitação via e-mail → link com token → redefinição"
+
+**Context:** The confirmation and reset emails carry links, but `next-frontend/` doesn't exist yet. Where the links point decides which side owns the `/confirm-email` and `/reset-password` routes. Depends on TD-04.
+
+**Options:**
+
+### Option A: Frontend URL
+- Links use `APP_FRONTEND_URL` (`/confirm-email?token=…`, `/reset-password?token=…`). The frontend reads the token and POSTs it to the API.
+- **Pros:** The API stays JSON-only with POST actions. Link scanners that prefetch URLs can't consume tokens.
+- **Cons:** Until the frontend exists, the links lead nowhere. In Phase 02, flows are tested by reading the token from the Mailpit message.
+
+### Option B: API GET for confirmation
+- The confirmation link hits `GET /auth/confirm-email?token=…` on the API directly. The reset link still points to the frontend, because it needs a form.
+- **Pros:** Confirmation works without a frontend.
+- **Cons:** A GET with side effects; a mail scanner's prefetch can consume the token; the API has to render or redirect to a result page.
+
+**Recommendation:** **Option A** — one consistent link pattern for both flows, and the API never changes state on a GET.
+
+**Decision:** A — links built from `APP_FRONTEND_URL`; the frontend POSTs the token.
+
+---
+
+## TD-16: Login With Unconfirmed Email and Resend
+
+**Scope:** Backend
+
+**Capability:** Transversal — covers: "Confirmação de conta via e-mail com link de ativação", "Login e controle de sessão do usuário"
+
+**Context:** No document says whether an unconfirmed user can log in, or how they recover once the confirmation token has expired. Depends on TD-04.
+
+**Options:**
+
+### Option A: Block, plus a resend endpoint
+- Login returns 403 `EMAIL_NOT_CONFIRMED`, but only after the password is verified. `POST /auth/resend-confirmation` always returns 204 and invalidates earlier confirmation tokens.
+- **Pros:** Confirmation means something, and users always have a way to recover. Returning 403 only after the password check avoids revealing anything to someone without the password.
+- **Cons:** One more endpoint, which must be rate-limited (TD-21).
+
+### Option B: Block, no resend
+- Login returns 403 `EMAIL_NOT_CONFIRMED`, and no resend exists.
+- **Pros:** Smallest surface.
+- **Cons:** A user whose token expired can't recover in Phase 02.
+
+### Option C: Allow login
+- Unconfirmed users log in; later phases gate actions on confirmation.
+- **Pros:** No friction at signup.
+- **Cons:** Confirmation has no effect in this phase, and later phases have to add per-action checks.
+
+**Recommendation:** **Option A** — the only option where confirmation matters and users can recover.
+
+**Decision:** A — 403 `EMAIL_NOT_CONFIRMED` after password verification (a wrong password gives 401 `INVALID_CREDENTIALS`), plus `POST /auth/resend-confirmation` returning 204 in every case.
+
+---
+
+## TD-17: Registration Failure Path
+
+**Scope:** Backend
+
+**Capability:** Transversal — covers: "Cadastro de usuário com e-mail e senha", "Criação automática do canal do usuário a partir do prefixo do e-mail", "Serviço de envio de e-mails transacionais"
+
+**Context:** Registering creates a user, a channel and a confirmation token, then sends an email. What happens when a step fails (especially SMTP) isn't specified. Depends on TD-04 and TD-05.
+
+**Options:**
+
+### Option A: Commit, then send
+- User, channel and token are written in one DB transaction, and the email is sent after commit. An SMTP failure is logged and the request still returns 201; the user can use resend (TD-16).
+- **Pros:** The DB transaction doesn't wait on SMTP. A DB failure rolls everything back.
+- **Cons:** A user can exist without having received the email.
+
+### Option B: Send inside the transaction
+- The email is sent before commit, and an SMTP failure rolls back user and channel and returns 5xx.
+- **Pros:** Every account has received its email.
+- **Cons:** Ties the transaction to SMTP latency and availability; an email can go out for a transaction that later fails to commit.
+
+**Recommendation:** **Option A** — keeps the database consistent without coupling it to SMTP, and the resend endpoint covers the failed send.
+
+**Decision:** A — one transaction for user, channel and token; send after commit; SMTP failure logged without the token.
+
+---
+
+## TD-18: Duplicate Email and Normalization
+
+**Scope:** Backend
 
 **Capability:** Cadastro de usuário com e-mail e senha
-**Decision:** Emails are trimmed and lowercased before storage and before every lookup. A duplicate gets 409 `EMAIL_ALREADY_EXISTS` (accepted enumeration trade-off, mitigated by rate limiting).
 
-### TD-19: Email Token Lifetimes and Reset Side Effects
+**Context:** Neither the response to an already-registered email nor email normalization is defined. Both affect uniqueness and every lookup.
 
-**Capability:** Confirmação de conta; Recuperação de senha
-**Decision:** Confirmation token 24h, reset token 1h. Issuing a token deletes the user's earlier unused tokens of the same type. A successful reset revokes all refresh tokens and also confirms the email.
+**Options:**
 
-### TD-20: Password Policy
+### Option A: 409 `EMAIL_ALREADY_EXISTS`
+- Emails are trimmed and lowercased before storage and every lookup. A duplicate returns 409 `EMAIL_ALREADY_EXISTS`.
+- **Pros:** Explicit and easy for the frontend to show.
+- **Cons:** Reveals that an email is registered; mitigated by rate limiting (TD-21).
 
-**Capability:** Cadastro de usuário; Recuperação de senha
-**Decision:** 8–128 characters, no composition rules (NIST 800-63B).
+### Option B: Neutral 202
+- Same response as a successful registration, and the existing owner receives an "account already exists" email.
+- **Pros:** No enumeration through registration.
+- **Cons:** More complex UX and one more email template; login still distinguishes 401 from 403 (TD-16).
 
-### TD-21: Rate Limit Values
+**Recommendation:** **Option A** — clear UX, and the remaining enumeration risk is bounded by the throttler.
 
-**Capability:** Login e controle de sessão do usuário
-**Decision:** Per IP, in-memory `@nestjs/throttler`, scoped to `/auth/*`. Default tier is 10 requests per 60s. Strict tier is 5 requests per 60s on login, forgot-password and resend-confirmation. Values come from `THROTTLE_*` env vars.
+**Decision:** A — 409 `EMAIL_ALREADY_EXISTS`, with trim and lowercase normalization.
 
-### TD-22: Channel Handle Collisions
+---
+
+## TD-19: Email Token Lifetimes and Reset Side Effects
+
+**Scope:** Backend
+
+**Capability:** Transversal — covers: "Confirmação de conta via e-mail com link de ativação", "Recuperação de senha: solicitação via e-mail → link com token → redefinição"
+
+**Context:** TD-04 chose opaque DB tokens but set no lifetimes, no rule for older tokens, and no side effects of a successful reset. Depends on TD-03 and TD-04.
+
+**Options:**
+
+### Option A: 24h / 1h; a reset revokes sessions and confirms the email
+- Confirmation tokens last 24h, reset tokens 1h. Issuing a token deletes the user's earlier unused tokens of the same type. A successful reset revokes all refresh tokens and confirms the email, because the user proved they own it.
+- **Pros:** Short reset window. A reset also recovers an unconfirmed account. A stolen session ends when the owner resets.
+- **Cons:** A reset logs the user out on every device.
+
+### Option B: Same, but a reset doesn't confirm the email
+- Same lifetimes and revocation, but an unconfirmed account stays unconfirmed after a reset.
+- **Pros:** Confirmation stays tied to the confirmation flow only.
+- **Cons:** The user proved mailbox ownership and still can't log in until they confirm separately.
+
+**Recommendation:** **Option A** — the reset link already proves ownership of the email, so confirming avoids a pointless second step.
+
+**Decision:** A — 24h / 1h; new tokens invalidate earlier ones of the same type; a reset revokes every refresh token and confirms the email.
+
+---
+
+## TD-20: Password Policy
+
+**Scope:** Backend
+
+**Capability:** Transversal — covers: "Cadastro de usuário com e-mail e senha", "Recuperação de senha: solicitação via e-mail → link com token → redefinição"
+
+**Context:** No length or composition rule exists for passwords at registration and reset. The upper bound also limits Argon2 work per request (TD-01).
+
+**Options:**
+
+### Option A: 8–128 characters, no composition rules
+- Length only, following NIST SP 800-63B.
+- **Pros:** Lets users choose passphrases. The 128 cap stops oversized payloads from tying up Argon2.
+- **Cons:** Allows weak but long-enough passwords (no breached-password check in this phase).
+
+### Option B: 8–128 characters, plus a letter and a digit
+- Same length, with composition rules.
+- **Pros:** Rejects some trivial passwords.
+- **Cons:** NIST advises against composition rules; they push users to predictable patterns.
+
+**Recommendation:** **Option A** — current NIST guidance, and the simplest rule for the frontend to mirror.
+
+**Decision:** A — 8–128 characters, no composition rules.
+
+---
+
+## TD-21: Rate Limit Values
+
+**Scope:** Backend
+
+**Capability:** Transversal — covers: "Login e controle de sessão do usuário", "Confirmação de conta via e-mail com link de ativação", "Recuperação de senha: solicitação via e-mail → link com token → redefinição"
+
+**Context:** TD-08 chose `@nestjs/throttler` but gave no numbers. Endpoints that check credentials or send email need tighter limits than the rest. Depends on TD-08.
+
+**Options:**
+
+### Option A: Two tiers
+- Per IP, in memory. Default tier 10 requests per 60s on `/auth/*`. Strict tier 5 requests per 60s on login, forgot-password and resend-confirmation. Values come from `THROTTLE_*` env vars, and tests raise them.
+- **Pros:** Credential guessing and email flooding get the tighter limit without slowing the other endpoints.
+- **Cons:** Two named throttlers; `@SkipThrottle`/`@Throttle` must be keyed by throttler name.
+
+### Option B: Single limit
+- 10 requests per 60s on every `/auth/*` endpoint.
+- **Pros:** Simplest configuration.
+- **Cons:** Login and email-sending endpoints get the same allowance as the rest.
+
+**Recommendation:** **Option A** — the extra throttler is cheap, and it protects the endpoints that matter most.
+
+**Decision:** A — 10/60s default and 5/60s strict, per IP, in memory, applied only to `AuthController` (see the TD-08 revision).
+
+---
+
+## TD-22: Channel Handle Collisions
+
+**Scope:** Backend
 
 **Capability:** Criação automática do canal do usuário a partir do prefixo do e-mail
-**Decision:** Try the base handle (TD-10) first, then `base_` + 3 random `[a-z0-9]` characters, up to 5 candidates in total. A unique violation on insert (concurrent signups) retries the transaction. The channel name defaults to the handle.
 
-### TD-23: Uniform Error Shape
+**Context:** TD-10 reserves 4 characters for a `_xxx` suffix but doesn't say how it's produced. Users such as `ana@x.com` and `ana@y.com` share a prefix, and two signups can race for the same handle. Depends on TD-10.
 
-**Capability:** Transversal
-**Context:** TD-07 notes that framework errors would keep Nest's default body.
-**Decision:** Every error uses `{ statusCode, error, message }`. Domain exceptions use their catalog code. Validation uses `VALIDATION_ERROR` with `message: string[]`. Other `HttpException`s use a status-derived code (`NOT_FOUND`, `TOO_MANY_REQUESTS`, …). Unknown errors return 500 `INTERNAL_ERROR` without leaking details.
+**Options:**
 
-### TD-24: Expired Token Cleanup
+### Option A: Random suffix with retry
+- Try the base handle first, then `base_` + 3 random `[a-z0-9]` characters, up to 5 candidates in total. A unique violation on insert (the race case) retries the transaction. The channel name defaults to the handle; the description is null.
+- **Pros:** Fits the 4 characters TD-10 reserves. Handles are hard to guess.
+- **Cons:** Suffixes look random to users.
 
-**Capability:** Transversal (TD-04 cleanup job)
-**Decision:** A daily `@nestjs/schedule` cron deletes refresh-token and email-token rows whose `expires_at` is more than 7 days in the past.
+### Option B: Sequential numeric suffix
+- `ana`, `ana_2`, `ana_3`…, with the next number found through a `LIKE` query.
+- **Pros:** Easier to read.
+- **Cons:** Reveals how many users share a prefix. Can exceed the reserved 4 characters. Still needs a retry on conflict for races.
 
-### TD-25: Protected Profile Endpoint
+**Recommendation:** **Option A** — fits TD-10's length budget and needs no prefix scan.
+
+**Decision:** A — base handle, then up to 4 random-suffix candidates; retry on `UQ_channels_handle` violations; `CHANNEL_HANDLE_UNAVAILABLE` when all are taken.
+
+---
+
+## TD-23: Uniform Error Shape
+
+**Scope:** Cross-layer
+
+**Capability:** Transversal — covers: "Cadastro de usuário com e-mail e senha", "Login e controle de sessão do usuário", "Recuperação de senha: solicitação via e-mail → link com token → redefinição"
+
+**Context:** TD-07's cons note that framework errors (404, 401 from guards, 429 from the throttler, 500) keep Nest's default body unless a catch-all filter is added. The frontend consumes all of them. Depends on TD-07.
+
+**Options:**
+
+### Option A: Uniform, with a catch-all filter
+- Every error uses `{ statusCode, error, message }`. Domain exceptions use their catalog code. Validation uses `VALIDATION_ERROR` with `message: string[]`. Other `HttpException`s use a status-derived code (`NOT_FOUND`, `TOO_MANY_REQUESTS`, …). Unknown errors return 500 `INTERNAL_ERROR` without leaking details.
+- **Pros:** The frontend handles one shape everywhere. Internal error text never reaches the client.
+- **Cons:** Two more filters to maintain (HttpException and catch-all).
+
+### Option B: TD-07 as written
+- Only domain and validation filters; framework errors keep Nest's default body.
+- **Pros:** Less code.
+- **Cons:** Two error shapes for the frontend to handle, and `error` holds a status name ("Not Found") instead of a code.
+
+**Recommendation:** **Option A** — one contract for every response, which TD-07 itself flagged as the gap.
+
+**Decision:** A — domain, validation, HttpException and catch-all filters, all producing `{ statusCode, error, message }`.
+
+---
+
+## TD-24: Expired Token Cleanup
+
+**Scope:** Backend
+
+**Capability:** Transversal — covers: "Confirmação de conta via e-mail com link de ativação", "Login e controle de sessão do usuário", "Recuperação de senha: solicitação via e-mail → link com token → redefinição"
+
+**Context:** TD-04 mentions a cleanup job for expired tokens as a cost, but no decision exists. Expired and used rows in `refresh_tokens` and `user_action_tokens` accumulate over time. Depends on TD-03 and TD-04.
+
+**Options:**
+
+### Option A: Defer
+- Out of scope for Phase 02; recorded as a follow-up task. `expires_at` indexes are added now.
+- **Pros:** Smaller phase, and no new dependency.
+- **Cons:** Tables keep growing until the follow-up is done.
+
+### Option B: Scheduled job now
+- Add `@nestjs/schedule` with a daily cron that deletes rows whose `expires_at` is more than 7 days in the past.
+- **Pros:** Tables stay bounded from day one. The 7-day margin keeps recently revoked refresh tokens long enough for reuse detection.
+- **Cons:** One more dependency and SI in this phase.
+
+**Recommendation:** **Option A** — at this phase's volume, growth is negligible.
+
+**Decision:** B — daily `@nestjs/schedule` cron deleting refresh-token and email-token rows expired for more than 7 days.
+
+**Note:** The decision deliberately diverged from the Recommendation. The user preferred to close TD-04's cleanup gap in this phase instead of carrying it as a follow-up.
+
+---
+
+## TD-25: Protected Profile Endpoint
+
+**Scope:** Backend
 
 **Capability:** Login e controle de sessão do usuário
-**Decision:** Add `GET /users/me`, which returns the authenticated user and their channel and is the first consumer of `JwtAuthGuard` outside auth.
+
+**Context:** Proving session control works needs at least one endpoint behind the JWT guard, and the project plan names none for this phase. Depends on TD-02.
+
+**Options:**
+
+### Option A: `GET /users/me`
+- Returns the authenticated user and their channel.
+- **Pros:** Gives `JwtAuthGuard` and `@CurrentUser` a real consumer, testable end to end; the future frontend needs it to know who is logged in.
+- **Cons:** One more endpoint in this phase.
+
+### Option B: No public endpoint
+- The guard is tested only through logout or a test-only controller.
+- **Pros:** Smaller API surface.
+- **Cons:** No real consumer for the guard outside auth; test-only code paths.
+
+**Recommendation:** **Option A** — small cost, and a real consumer is the best proof the guard works.
+
+**Decision:** A — `GET /users/me`.
+
+---
+
+## TD-26: CommonJS-Compatible Library Majors
+
+**Scope:** Backend
+
+**Capability:** Transversal — covers: "Serviço de envio de e-mails transacionais", "Login e controle de sessão do usuário"
+
+**Context:** `nestjs-project` compiles to CommonJS and runs Jest 30 through ts-jest's CommonJS transform. The latest majors of three libraries that TD-02, TD-05 and TD-24 rely on are published as ESM-only (`"type": "module"`): `@nestjs/jwt` 12, `@nestjs/schedule` 12 and `nodemailer` 10. This was found while checking versions during Phase 02 planning.
+
+**Options:**
+
+### Option A: Pin the last CommonJS majors
+- Use `@nestjs/jwt@^11.0.2`, `@nestjs/schedule@^6.1.3` and `nodemailer@^9.1.0`. `nodemailer` 9 still satisfies `@nestjs-modules/mailer@4`'s peer range (`>=8.0.5`).
+- **Pros:** No change to the build or test toolchain. All three support NestJS 11. Caret ranges keep `npm update` from crossing into the ESM majors.
+- **Cons:** Stays one major behind. Upgrading later requires moving the project to ESM.
+
+### Option B: Move build and tests to ESM
+- Set `"type": "module"`, emit ESM from tsc, and run Jest with `--experimental-vm-modules` and ts-jest's ESM preset.
+- **Pros:** Latest majors, aligned with where the ecosystem is going.
+- **Cons:** Jest 30's ESM support is still experimental, and module mocking needs `jest.unstable_mockModule`. Touches every config set up in Phase 01; scope creep inside an auth phase.
+
+**Recommendation:** **Option A** — moving the toolchain to ESM is a separate, project-wide change that shouldn't ride along with an auth phase.
+
+**Decision:** A — adopted with the approval of the Phase 02 plan on 2026-12-10. Moving to ESM is a separate future task.
+
+---
+
+## TD-27: Separate JWT Signing Secrets
+
+**Scope:** Backend
+
+**Capability:** Login e controle de sessão do usuário
+
+**Context:** TD-09 makes the refresh token a JWT signed with "a dedicated secret/key", but doesn't define the env contract. The choice sets the keys of the `jwt` namespace in the Joi schema, `.env.example`, `.env.test` and Compose, and decides whether a refresh token could ever pass as an access token. Depends on TD-09.
+
+**Options:**
+
+### Option A: Two secrets
+- `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`, each at least 32 characters. The env schema rejects equal values. Both tokens also carry a `typ` claim.
+- **Pros:** A refresh token can't verify as an access token even if the `typ` check had a bug. The secrets can rotate independently.
+- **Cons:** Two secrets to manage per environment.
+
+### Option B: One secret, told apart by `typ`
+- Both tokens are signed with one secret, and only the `typ` claim tells them apart.
+- **Pros:** One env var.
+- **Cons:** A missing `typ` check lets a 7-day refresh token work as a bearer token. One leaked secret compromises both tokens.
+
+**Recommendation:** **Option A** — the cost is one env var, and signature verification itself stops refresh tokens from being used as bearer tokens.
+
+**Decision:** A — adopted with the approval of the Phase 02 plan on 2026-12-10.
 
 ---
 
 ## Decisions Summary
 
-| ID | Decision | Recommendation | Choice |
-|----|----------|---------------|--------|
-| TD-01 | Password Hashing Algorithm | Argon2id | B (Argon2id) |
-| TD-02 | Auth Library Approach | @nestjs/passport + @nestjs/jwt | B (Custom guards with @nestjs/jwt only) |
-| TD-03 | Refresh Token Strategy | Rotation (stored in DB) | A (Refresh Token Rotation) |
-| TD-04 | Email Confirmation & Reset Tokens | Random opaque tokens in DB | B (Random Opaque Tokens in Database) |
-| TD-05 | Email Sending Infrastructure | @nestjs-modules/mailer | A (@nestjs-modules/mailer) |
-| TD-06 | Request Validation Library | class-validator + class-transformer | A (class-validator + class-transformer) |
-| TD-07 | Error Response Standardization | Custom Domain Exception Filter | A (Custom Domain Exception Filter) |
-| TD-08 | Rate Limiting Strategy | @nestjs/throttler | A (@nestjs/throttler) |
-| TD-09 | Refresh Token Format | Opaque (random bytes) | A (JWT) |
-| TD-10 | Nickname Generation from Email Prefix | `[a-z0-9_]` allowlist + random fallback | A (`[a-z0-9_]` + `user_<random>` fallback) |
-| TD-11 | Token Transport | Body + HttpOnly cookie | Access in body; refresh in HttpOnly cookie (`Path=/auth`, `SameSite=Strict`) |
-| TD-12 | Token Lifetimes | 15 min / 7 days | 15 min / 7 days |
-| TD-13 | Refresh Reuse Scope | Revoke family, no grace | Revoke family, no grace |
-| TD-14 | Logout Scope | Current session | All user sessions |
-| TD-15 | Email Link Target | Frontend URL | Frontend URL (`APP_FRONTEND_URL`) |
-| TD-16 | Unconfirmed Login | Block + resend endpoint | 403 `EMAIL_NOT_CONFIRMED` + `POST /auth/resend-confirmation` |
-| TD-17 | Registration Failure Path | Commit, then send | Commit, then send (SMTP failure logged) |
-| TD-18 | Duplicate Email | 409 `EMAIL_ALREADY_EXISTS` | 409 + trim/lowercase normalization |
-| TD-19 | Email Token Rules | 24h / 1h, reset revokes all | 24h / 1h; reset revokes sessions and confirms email |
-| TD-20 | Password Policy | 8–128, no composition rules | 8–128, no composition rules |
-| TD-21 | Rate Limit Values | Two tiers | 10/60s default; 5/60s strict |
-| TD-22 | Handle Collisions | Random suffix + retry | `base_` + 3 random chars, 5 attempts, retry on unique violation |
-| TD-23 | Uniform Error Shape | Catch-all filter | Domain + validation + HttpException + catch-all filters |
-| TD-24 | Expired Token Cleanup | Defer | Daily `@nestjs/schedule` cron |
-| TD-25 | Protected Endpoint | `GET /users/me` | `GET /users/me` |
+| ID | Scope | Decision | Recommendation | Choice |
+|----|-------|----------|---------------|--------|
+| TD-01 | Backend | Password Hashing Algorithm | Argon2id | B (Argon2id) |
+| TD-02 | Backend | Auth Library Approach | @nestjs/passport + @nestjs/jwt | B (Custom guards with @nestjs/jwt only) |
+| TD-03 | Backend | Refresh Token Strategy | Rotation (stored in DB) | A (Refresh Token Rotation) |
+| TD-04 | Backend | Email Confirmation & Reset Tokens | Random opaque tokens in DB | B (Random Opaque Tokens in Database) |
+| TD-05 | Backend | Email Sending Infrastructure | @nestjs-modules/mailer | A (@nestjs-modules/mailer) |
+| TD-06 | Backend | Request Validation Library | class-validator + class-transformer | A (class-validator + class-transformer) |
+| TD-07 | Cross-layer | Error Response Standardization | Custom Domain Exception Filter | A (Custom Domain Exception Filter) |
+| TD-08 | Backend | Rate Limiting Strategy | @nestjs/throttler | A (@nestjs/throttler) |
+| TD-09 | Backend | Refresh Token Format | Opaque (random bytes) | A (JWT) |
+| TD-10 | Backend | Nickname Generation from Email Prefix | `[a-z0-9_]` allowlist + random fallback | A (`[a-z0-9_]` + `user_<random>` fallback) |
+| TD-11 | Cross-layer | Token Transport | Body + HttpOnly cookie | A (access in body; refresh in HttpOnly cookie, `Path=/auth`, `SameSite=Strict`) |
+| TD-12 | Backend | Token Lifetimes | 15 min / 7 days | A (15 min / 7 days) |
+| TD-13 | Backend | Refresh Reuse Scope and Concurrency | Revoke family, no grace | A (Revoke family, no grace) |
+| TD-14 | Backend | Logout Scope | Current session only | B (All user sessions) |
+| TD-15 | Cross-layer | Email Link Target | Frontend URL | A (Frontend URL via `APP_FRONTEND_URL`) |
+| TD-16 | Backend | Login With Unconfirmed Email and Resend | Block + resend endpoint | A (403 `EMAIL_NOT_CONFIRMED` + `POST /auth/resend-confirmation`) |
+| TD-17 | Backend | Registration Failure Path | Commit, then send | A (Commit, then send; SMTP failure logged) |
+| TD-18 | Backend | Duplicate Email and Normalization | 409 `EMAIL_ALREADY_EXISTS` | A (409 + trim/lowercase normalization) |
+| TD-19 | Backend | Email Token Lifetimes and Reset Side Effects | 24h / 1h, reset revokes and confirms | A (24h / 1h; reset revokes sessions and confirms email) |
+| TD-20 | Backend | Password Policy | 8–128, no composition rules | A (8–128, no composition rules) |
+| TD-21 | Backend | Rate Limit Values | Two tiers | A (10/60s default; 5/60s strict) |
+| TD-22 | Backend | Channel Handle Collisions | Random suffix + retry | A (`base_` + 3 random chars, 5 candidates, retry on unique violation) |
+| TD-23 | Cross-layer | Uniform Error Shape | Uniform via catch-all | A (Domain + validation + HttpException + catch-all filters) |
+| TD-24 | Backend | Expired Token Cleanup | Defer | B (Daily `@nestjs/schedule` cron) |
+| TD-25 | Backend | Protected Profile Endpoint | `GET /users/me` | A (`GET /users/me`) |
+| TD-26 | Backend | CommonJS-Compatible Library Majors | Pin last CommonJS majors | A (`@nestjs/jwt@^11`, `@nestjs/schedule@^6`, `nodemailer@^9`) |
+| TD-27 | Backend | Separate JWT Signing Secrets | Two secrets | A (`JWT_ACCESS_SECRET` ≠ `JWT_REFRESH_SECRET`) |

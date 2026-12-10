@@ -277,4 +277,17 @@ OBS: Ele fez no Opus com reforco alto
 
 Feito isso, ele excluiu o phase-02-auth e mandou fazer o planejamento novamente para ver como a IA se comporta.
 
+## Atualização das decisões técnicas
+
+Durante a fase de planejamento, a IA fez diversas perguntas que a gente respondeu. Após as respostas, é uma boa pratica pedir para atualizar as decisões técnicas.
+
+```
+/research quero atualizar as decisões técnicas que foram tomadas no planejamento da fase 02 do arquivo @docs/phases/phase-02-auth.md
+```
+
+mas antes, ele mandou compactar a sessão
+
+```
+/compact
+```
 
