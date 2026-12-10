@@ -252,3 +252,29 @@ Ele colocou o modelo opus com high effort e digitou esse prompt
 ```
 OBS: Executando em modo planejamento
 
+## Melhorias na skill de plan-phase
+
+Durante o desenvolvimento, no caso dele, a IA não identificou que um canal baseado pelo prefixo do email poderia ter duplicidade e ele teve que escolher a opção 3 e alertar a IA sobre o problema. Exemplo: joao@gmail.com e joao@outlook.com. Ambos seriam joao e daria duplicidade.
+
+Então após a criação do documento tecnhical-decisions-phase-02-auth, ele fez um prompt para melhoria da skill para evitar esse tipo de problema futuramente.
+
+```
+numa inteiração para criar o plano de implementação da fase 02 do projeto     
+  (auth), quando você passou na parte de validação para validar                 
+  inconsistencias, decisões faltantes e tudo mais, você não identificou que     
+  poderia ter conflito de canais quando o prefixo de mail dos usuários fosse    
+  igual, aqui está a transcrição                                                
+  @2026-04-06-213454-local-command-caveatcaveat-the-messages-below.txt          
+                                                                                
+  eu quero melhorar @.claude/skills/plan-phase/SKILL.md para que neste parte de 
+   validação, não deixemos passar este tipo de detalhes.                        
+                                                                                
+  me ajude a identificar que tipo de detalhe é para acrescentar ou atualizar a  
+  parte de validação para identificar coisas como estas e outras decisões       
+  obscuras do projeto
+```
+OBS: Ele fez no Opus com reforco alto
+
+Feito isso, ele excluiu o phase-02-auth e mandou fazer o planejamento novamente para ver como a IA se comporta.
+
+
