@@ -125,54 +125,32 @@ describe('VideoService (integration - queue)', () => {
 
 ## Email — Mailpit (Real SMTP Capture)
 
-**Strategy:** Mailpit — a local SMTP server that captures all emails for inspection via its API. No emails are actually delivered.
+**Strategy:** Mailpit — a local SMTP server (the `mailpit` service in `compose.yml`) that captures all emails for inspection via its API. No emails are actually delivered.
 
-**Setup:**
-- Add Mailpit to `compose.yaml`:
-```yaml
-mailpit:
-  image: axllent/mailpit
-  ports:
-    - "1025:1025"   # SMTP
-    - "8025:8025"   # Web UI / API
-```
+**Configuration:** the app reads the `mail` namespace (`MAIL_HOST=mailpit`, `MAIL_PORT=1025`). Tests never read `process.env` or hardcode a host.
 
-**NestJS configuration:**
+**Helpers** (`nestjs-project/test/utils/mailpit.ts`) — use them instead of calling the API directly:
+
+| Helper | Purpose |
+|---|---|
+| `clearMailbox()` | delete every captured message (call in `beforeEach`) |
+| `waitForMessageTo(email)` | wait until a message to that address arrives and return it |
+| `extractToken(message)` | read the `token=` value from the link in the HTML body |
+
 ```typescript
-// In mail module or config
-{
-  transport: {
-    host: process.env.SMTP_HOST ?? 'localhost',
-    port: Number(process.env.SMTP_PORT ?? 1025),
-  },
-}
-```
+beforeEach(() => clearMailbox());
 
-**Integration test:**
-```typescript
-describe('MailService (integration)', () => {
-  beforeEach(async () => {
-    // Clear all captured emails via Mailpit API
-    await fetch('http://localhost:8025/api/v1/messages', { method: 'DELETE' });
-  });
+it('should send the confirmation email', async () => {
+  await mailService.sendEmailConfirmation('user@test.com', 'abc');
 
-  it('should send confirmation email', async () => {
-    await mailService.sendConfirmation('user@test.com', 'token-123');
+  const message = await waitForMessageTo('user@test.com');
 
-    // Query Mailpit API for captured emails
-    const response = await fetch('http://localhost:8025/api/v1/messages');
-    const data = await response.json();
-
-    expect(data.messages).toHaveLength(1);
-    expect(data.messages[0].To[0].Address).toBe('user@test.com');
-    expect(data.messages[0].Subject).toContain('confirm');
-  });
+  expect(extractToken(message)).toBe('abc');
 });
 ```
 
 **Key points:**
 - Mailpit captures ALL emails — no mocking, no side effects
-- Use Mailpit's REST API (`http://localhost:8025/api/v1/messages`) to inspect sent emails
-- Clear captured emails in `beforeEach` to ensure test isolation
+- Cover the SMTP path with the real service: if the SMTP config is wrong, the test fails
+- Specs that only care about business logic may replace `MailService` (see `test/utils/create-auth-test-module.ts`)
 - Web UI at `http://localhost:8025` for manual debugging
-- Tests the full SMTP transport path — if the SMTP config is wrong, the test fails

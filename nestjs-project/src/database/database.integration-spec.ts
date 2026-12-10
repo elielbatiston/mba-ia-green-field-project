@@ -32,11 +32,8 @@ describe('DatabaseModule (integration)', () => {
     expect(dataSource.options.database).toBe('streamtube_test');
   });
 
-  it('should create only the migrations table (synchronize is off)', async () => {
-    const rows: { table_name: string }[] = await dataSource.query(
-      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`,
-    );
-
-    expect(rows.map((r) => r.table_name)).toEqual(['migrations']);
+  it('should build the schema from migrations (synchronize is off)', async () => {
+    expect(dataSource.options.synchronize).toBe(false);
+    await expect(dataSource.showMigrations()).resolves.toBe(false);
   });
 });

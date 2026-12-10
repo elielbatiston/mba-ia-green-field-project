@@ -34,7 +34,7 @@ docker compose exec nestjs-api npm run start:dev
 Services:
 - `nestjs-api` — NestJS API, port `3000`
 - `db` — PostgreSQL 17, port `5432`, databases `streamtube` (dev) and `streamtube_test` (tests), user/password `streamtube` (from `.env`)
-- `mailpit` — SMTP capture, SMTP port `1025`, web UI `8025`
+- `mailpit` — SMTP capture, SMTP port `1025`, web UI at `http://localhost:8025`
 
 First-time setup (after cloning): `cp .env.example .env`. The `streamtube_test` database is created by `docker/postgres/init/01-create-test-database.sql`, which only runs on an **empty** Postgres volume — on an existing environment run `docker compose down -v` once (this wipes the dev database).
 
@@ -56,6 +56,29 @@ docker compose logs db
 
 # Tear down the entire environment
 docker compose down
+```
+
+### Manual auth smoke test
+
+Needs the app running (`npm run start:dev`, only when asked to run the project). Run on the **host**:
+
+```bash
+# 1. Register (expect 201). A repeated e-mail returns 409: pick another one.
+curl -i http://localhost:3000/auth/register -H 'Content-Type: application/json' \
+  -d '{"email":"smoke@mail.com","password":"correct-horse"}'
+
+# 2. Open http://localhost:8025 and copy the `token=` value of the confirmation link
+
+# 3. Confirm (expect 204)
+curl -i http://localhost:3000/auth/confirm-email -H 'Content-Type: application/json' \
+  -d '{"token":"<token>"}'
+
+# 4. Log in (expect 200 with accessToken and a refresh_token cookie)
+curl -i http://localhost:3000/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"smoke@mail.com","password":"correct-horse"}'
+
+# 5. Read the profile (expect 200 with the user and its channel)
+curl -i http://localhost:3000/users/me -H 'Authorization: Bearer <accessToken>'
 ```
 
 ## Commands
@@ -130,6 +153,15 @@ These settings are required in `package.json` (jest config) and `test/jest-e2e.j
 
 Do not add new test-file suffixes; if a new test type is needed, update the regex deliberately.
 
+## HTTP Setup and Test Helpers
+
+- `configureApp(app)` (`src/app.setup.ts`) is the **only** place for global HTTP setup (cookie parser, `ValidationPipe`, exception filters). `main.ts` calls it; do not register globals anywhere else.
+- E2E tests boot the app through `createE2eApp()` (`test/utils/create-e2e-app.ts`), which applies `configureApp`. Never re-declare pipes or filters in a spec.
+- `test/utils/mailpit.ts` — `clearMailbox()`, `waitForMessageTo(email)`, `extractToken(message)` to read the e-mails the app sent.
+- `test/utils/db-cleanup.ts` — `cleanDatabase(app)` empties every table the application writes to; call it in `beforeEach`.
+- Errors always have the shape `{ statusCode, error, message }`. Services throw `DomainException` subclasses (`<module>/<module>.errors.ts`), never HTTP exceptions.
+- `/auth/*` is rate-limited per IP (in memory). `.env.test` raises the limits; a spec that exercises them overrides `throttleConfig.KEY`.
+
 ## Database
 
 - Schema changes happen **only through migrations** (`synchronize` is always `false`, including in tests). The app runs pending migrations on boot (`migrationsRun: true`).
@@ -142,13 +174,23 @@ Do not add new test-file suffixes; if a new test type is needed, update the rege
 
 - **Only `src/config/env.ts` reads `process.env`** (enforced by ESLint `no-restricted-properties`). It validates the environment once (Joi, composed from per-module fragments) and exposes it through `getEnv()` — a typed, frozen, memoized object that also loads `.env` without overriding variables already set.
 - **Consumers** inject the namespace: `@Inject(x.KEY) config: ConfigType<typeof x>`. CLI scripts (`data-source.ts`, `run-seeds.ts`) call the namespace factory directly (`databaseConfig()`, `appConfig()`).
-- **Naming:** prefix = namespace (`DB_*`, later `MAIL_*`, `JWT_*`); only `NODE_ENV` and `PORT` are unprefixed.
+- **Naming:** prefix = namespace (`APP_*`, `DB_*`, `MAIL_*`, `AUTH_*`, `JWT_*`, `THROTTLE_*`); only `NODE_ENV` and `PORT` are unprefixed.
+- **Namespaces:**
+
+  | Namespace | Location | Variables |
+  |---|---|---|
+  | `app` | `src/config/` | `NODE_ENV`, `PORT`, `APP_FRONTEND_URL` (base of the links sent by e-mail) |
+  | `database` | `src/database/` | `DB_*` |
+  | `mail` | `src/mail/` | `MAIL_*` (SMTP) |
+  | `auth` | `src/auth/` | `AUTH_*` (e-mail token lifetimes) |
+  | `jwt` | `src/auth/jwt/` | `JWT_*` (secrets and lifetimes) |
+  | `throttle` | `src/auth/` | `THROTTLE_*` (rate limits) |
 - **Adding a namespace:**
   1. create `<module>/<name>.env.ts` (Joi fragment + type);
   2. add the fragment to the composed schema (and the `Env` type) in `src/config/env.ts`;
   3. create `<module>/<name>.config.ts` with `registerAs` mapping from `getEnv()` (no defaults or parsing there);
   4. add `ConfigModule.forFeature(<name>Config)` to the owning module and a block to `.env.example`.
-- `.env.example` is the commented index of every variable, grouped by namespace. Compose takes the `db` credentials (`POSTGRES_*`) from `DB_USERNAME`/`DB_PASSWORD`/`DB_DATABASE` in `.env`, so `.env` must exist before `docker compose up`. `.env.test` is an overlay with only `NODE_ENV=test` and `DB_DATABASE=streamtube_test`.
+- `.env.example` is the commented index of every variable, grouped by namespace. Compose takes the `db` credentials (`POSTGRES_*`) from `DB_USERNAME`/`DB_PASSWORD`/`DB_DATABASE` in `.env`, so `.env` must exist before `docker compose up`. `.env.test` is an overlay with `NODE_ENV=test`, `DB_DATABASE=streamtube_test` and high `THROTTLE_*` limits.
 
 ## Environment File Conventions
 

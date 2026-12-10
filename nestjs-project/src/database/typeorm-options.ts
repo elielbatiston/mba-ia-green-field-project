@@ -10,6 +10,8 @@ export function buildTypeOrmOptions(
     type: 'postgres',
     ...config,
     synchronize: false,
+    // Generated UUID keys use the built-in gen_random_uuid().
+    uuidExtension: 'pgcrypto',
     migrations,
     migrationsTransactionMode: 'all',
   };
