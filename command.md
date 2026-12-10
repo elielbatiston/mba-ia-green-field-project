@@ -169,3 +169,29 @@ implemente a fase @docs/phases/phase-01-project-setup.md
 ```
 Implemente a fase 01, tem coisas ja feitas como SI01.1 a SI01.7. Precisamos implementar apenas o que esta faltando
 ```
+
+# Ajuste nas rules
+
+No projeto dele, a IA colocou pra conectar com localhost e como tudo está dentro do container, o correto seria conectar no 'db'
+
+Para corrigir isso, ele colocou o prompt
+
+```
+na sua ultima implementacao, você usou localhost como host para contectar no banco de dados, mas estamos em containers docker, o localhost diz respeito somente ao proprio container.
+Quero atualizar as rules para que você nao cometa este mesmo erro
+```
+
+Ele também pediu para o claude exibir as memorias que ele tem, o caminho da memoria e pediu pra excluir.
+
+```
+Me mostre as memorias que você tem
+```
+
+```
+Liste o caminho do arquivo
+```
+
+```
+exclua essa memoria
+```
+
