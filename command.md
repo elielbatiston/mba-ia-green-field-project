@@ -321,3 +321,20 @@ Apos o ajuste da skill plan-phase, ele mandou esse script
 ```    
 /plan-phase Atualizar a api do contrato seguindo as novas diretrizes. Atualize o @docs/phases/phase-02-auth.md
 ```    
+
+## Implementacao da fase 02
+
+# Execução da implementação da fase 02 sem uma skill de implementação. O prompt é
+
+```    
+implemente a fase @docs/phases/phase-02-auth.md, crie uma lista de tarefas para que possamos acompanhar o progresso
+```    
+
+Dessa forma é necessário ficar de olho no contexto pra ver se não está estourando, apos 68% do uso é bom compactar ou iniciar um novo.
+
+os fontes com a implementação ficaram no feature/phase-02-auth
+
+
+
+
+
