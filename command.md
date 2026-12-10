@@ -209,3 +209,36 @@ Para executar o simplify os arquivos não poderiam estar comitados senão ele n�
 /simplify
 ```
 
+## Commit
+
+Ele foi em plugin com o comando abaixo:
+
+```
+/plugin
+```
+
+Ele procurou por git e habilitou o commit-commands e depois fez o reload dos plugins
+
+```
+/reload-plugins
+```
+
+Com isso você ganha 3 slash commands. Para ve-los basta digitar
+
+```
+/commit
+```
+
+Esses comandos são especializados em commits, exclusão de branchs que não estão mais em uso, etc.
+
+Antes de executar o comando, ele digitou esse prompt
+
+```
+Quero criar uma branch de implementacao dessa fase
+```
+
+e depois
+
+```
+/commit
+```
