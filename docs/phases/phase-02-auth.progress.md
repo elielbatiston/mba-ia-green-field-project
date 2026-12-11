@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
-**Status:** in_progress
-**SIs:** 16/17 completed
+**Status:** completed
+**SIs:** 17/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -84,6 +84,6 @@
 - **Observations:** (1) `ActionTokensService` now injects `DataSource`, so its integration spec provides it; (2) the `replaced_by_id` index noted in SI-02.7 was added afterwards at the user's request, with the `AddRefreshTokenReplacedByIndex` migration and the Data Model line; (3) the job runs at 03:00 server time in every instance; with several instances each runs the same idempotent delete
 
 ### SI-02.15 — Documentation alignment
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — OpenAPI e2e (18); full suite 148 unit/integration (41 suites) and 66 e2e (10 suites), also from a clean clone; tsc clean; lint 0 errors; build ok; `openapi.json` unchanged; manual smoke sequence run against the dev server, ending with `GET /users/me` 200
+- **Observations:** (1) e2e now runs the Swagger CLI plugin (`test/swagger-transformer.js`), and the spec fails when the committed `openapi.json` differs from `/docs-json`; (2) `.env.example` already listed every variable, so it didn't change; (3) the first smoke run failed because step 2 read the newest email before the confirmation one had arrived; it now filters by recipient and retries for up to 10 s, and that version passed against the server; (4) the run left the `smoke@example.com` user in the dev database

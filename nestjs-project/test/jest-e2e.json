@@ -8,7 +8,10 @@
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
   "transform": {
-    "^.+\\.(t|j)s$": "ts-jest"
+    "^.+\\.(t|j)s$": [
+      "ts-jest",
+      { "astTransformers": { "before": ["<rootDir>/swagger-transformer.js"] } }
+    ]
   },
   "setupFiles": [
     "<rootDir>/setup-env.ts"
