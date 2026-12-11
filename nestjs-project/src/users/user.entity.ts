@@ -8,6 +8,7 @@ import {
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
+import { RefreshToken } from '../auth/entities/refresh-token.entity';
 import { UserActionToken } from '../auth/entities/user-action-token.entity';
 import { Channel } from '../channels/channel.entity';
 
@@ -39,6 +40,9 @@ export class User {
 
   @OneToMany(() => UserActionToken, (token) => token.user, { lazy: true })
   actionTokens: Promise<UserActionToken[]>;
+
+  @OneToMany(() => RefreshToken, (token) => token.user, { lazy: true })
+  refreshTokens: Promise<RefreshToken[]>;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

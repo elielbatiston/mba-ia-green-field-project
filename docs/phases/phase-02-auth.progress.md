@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 7/17 completed
+**SIs:** 8/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -39,9 +39,9 @@
 - **Observations:** (1) fixed in `env.ts`: a failed validation logged every env value, secrets included, because Nest prints Joi's error object — it now throws a plain `Error` with the message only; (2) `JwtAuthModule` is not imported by the app yet — its first consumers are the next auth SIs; (3) `.env.example` ships placeholder JWT secrets that pass validation, so production must override them (nothing rejects the placeholders)
 
 ### SI-02.7 — Refresh token rotation store
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — unit, integration and entity specs (the service integration spec repeated 8 times); full suite 108 unit/integration (30 suites) and 12 e2e; tsc clean; lint 0 errors; build ok; no pending schema diff
+- **Observations:** (1) the refresh secret is passed as a string on each call, because the per-call `secret` option of `@nestjs/jwt` does not accept a `KeyObject`; (2) the test for `revokeAllForUser` concurrent with `rotate` does not force which of the two takes the user lock first
 
 ### SI-02.17 — Asynchronous auth email dispatch
 - **Status:** pending
