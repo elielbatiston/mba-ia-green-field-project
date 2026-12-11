@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 10/17 completed
+**SIs:** 11/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -54,9 +54,9 @@
 - **Observations:** (1) deviation from the plan, applied in the `/simplify` pass: the password is hashed once before the transaction, not as its step 1, so Argon2 does not run while a DB connection is held nor again on each handle retry; (2) `openapi.json` was re-exported to include `POST /auth/register`; (3) the 429 `@ApiResponse` comes with SI-02.13; (4) SI-02.9 needs the same email trim/lowercase as `RegisterDto`: share the transform only, keeping `@IsEmail`/`@MaxLength` on each field so the Swagger plugin still reads them
 
 ### SI-02.9 — Email confirmation and resend
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — unit, integration and e2e of this SI; full suite 127 unit/integration (35 suites) and 24 e2e; tsc clean; lint 0 errors; build ok
+- **Observations:** (1) the email trim/lowercase is now `@NormalizeEmail()` (`src/auth/dto/`), used by `RegisterDto` and `ResendConfirmationDto`; login and forgot-password should use it; (2) concurrent resends for one user can still leave two usable tokens (see SI-02.5); `UsersService.lockById` was not used because `confirm` locks the token row before the user row, so locking the user first in `resend` could deadlock; a per-user advisory lock inside `ActionTokensService.issue` would avoid both; (3) in `openapi.json` the Swagger plugin gives `ConfirmEmailDto.token` the pattern `^(0x|0h)?[0-9A-F]+$`, which looks uppercase-only while real tokens are lowercase (the API accepts them); (4) the 429 `@ApiResponse` comes with SI-02.13
 
 ### SI-02.10 — Login, refresh and logout
 - **Status:** pending

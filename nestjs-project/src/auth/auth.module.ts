@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ActionTokensService } from './action-tokens.service';
 import { AuthController } from './auth.controller';
 import authConfig from './auth.config';
+import { EmailConfirmationService } from './email-confirmation.service';
 import { UserActionToken } from './entities/user-action-token.entity';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { AuthMailListener } from './events/auth-mail.listener';
@@ -33,6 +34,7 @@ import { UsersModule } from '../users/users.module';
     RefreshTokensService,
     AuthMailListener,
     RegistrationService,
+    EmailConfirmationService,
   ],
 })
 export class AuthModule {}

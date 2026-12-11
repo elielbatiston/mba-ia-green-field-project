@@ -3,6 +3,7 @@ import { compileWithDatabase } from '../../test/utils/compile-with-database';
 import { ActionTokensService } from './action-tokens.service';
 import { AuthController } from './auth.controller';
 import { AuthModule } from './auth.module';
+import { EmailConfirmationService } from './email-confirmation.service';
 import { PasswordHasherService } from './password-hasher.service';
 import { RefreshTokensService } from './refresh-tokens.service';
 import { RegistrationService } from './registration.service';
@@ -25,6 +26,9 @@ describe('AuthModule (integration)', () => {
     );
     expect(moduleRef.get(RegistrationService)).toBeInstanceOf(
       RegistrationService,
+    );
+    expect(moduleRef.get(EmailConfirmationService)).toBeInstanceOf(
+      EmailConfirmationService,
     );
     expect(moduleRef.get(AuthController)).toBeInstanceOf(AuthController);
     await moduleRef.close();

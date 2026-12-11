@@ -26,18 +26,33 @@ export async function clearMailbox(): Promise<void> {
   await request('messages', { method: 'DELETE' });
 }
 
+/** Ids of the messages addressed to `email`, newest first. */
+async function searchMessagesTo(email: string): Promise<{ ID: string }[]> {
+  const query = encodeURIComponent(`to:"${email}"`);
+  const response = await request(`search?query=${query}`);
+  const { messages } = (await response.json()) as {
+    messages: { ID: string }[];
+  };
+  return messages;
+}
+
+/** Waits long enough for a wrongly sent email to arrive, then expects none. */
+export async function expectNoMessageTo(
+  email: string,
+  settleMs = 500,
+): Promise<void> {
+  await sleep(settleMs);
+  await expect(searchMessagesTo(email)).resolves.toHaveLength(0);
+}
+
 /** Polls until a message addressed to `email` arrives; returns the newest. */
 export async function waitForMessageTo(
   email: string,
   timeoutMs = 3000,
 ): Promise<MailpitMessage> {
-  const query = encodeURIComponent(`to:"${email}"`);
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const response = await request(`search?query=${query}`);
-    const { messages } = (await response.json()) as {
-      messages: { ID: string }[];
-    };
+    const messages = await searchMessagesTo(email);
     if (messages.length > 0) {
       const message = await request(`message/${messages[0].ID}`);
       return (await message.json()) as MailpitMessage;

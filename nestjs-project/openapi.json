@@ -247,6 +247,78 @@
           "auth"
         ]
       }
+    },
+    "/auth/confirm-email": {
+      "post": {
+        "description": "Confirms the account with the single-use token received by email.",
+        "operationId": "AuthController_confirmEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Email confirmed"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR or INVALID_OR_EXPIRED_TOKEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm an email address",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/resend-confirmation": {
+      "post": {
+        "description": "Sends a new link, invalidating earlier ones, if the account exists and is unconfirmed. The response is the same in every case.",
+        "operationId": "AuthController_resendConfirmation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendConfirmationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Request accepted"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resend the confirmation email",
+        "tags": [
+          "auth"
+        ]
+      }
     }
   },
   "info": {
@@ -342,6 +414,34 @@
           "email",
           "createdAt",
           "channel"
+        ]
+      },
+      "ConfirmEmailDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Token received in the confirmation email.",
+            "pattern": "^(0x|0h)?[0-9A-F]+$",
+            "minLength": 64,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "ResendConfirmationDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Trimmed and lowercased before validation.",
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
         ]
       },
       "ApiErrorEnvelope": {

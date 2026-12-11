@@ -9,6 +9,8 @@ export const ARGON2_OPTIONS = {
 } as const;
 
 export const ACTION_TOKEN_BYTES = 32;
+/** Tokens are sent hex-encoded: two characters per byte. */
+export const ACTION_TOKEN_LENGTH = ACTION_TOKEN_BYTES * 2;
 
 /** Transactions repeated when a concurrent registration takes the same handle. */
 export const REGISTRATION_HANDLE_RETRIES = 5;
