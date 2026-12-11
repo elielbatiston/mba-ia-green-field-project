@@ -15,6 +15,8 @@ import { User } from '../../users/user.entity';
 @Index(['userId'])
 @Index(['familyId'])
 @Index(['expiresAt'])
+// For `ON DELETE SET NULL`: without it each deleted row scans the table.
+@Index(['replacedById'])
 export class RefreshToken {
   /** The JWT `jti`. */
   @PrimaryGeneratedColumn('uuid')

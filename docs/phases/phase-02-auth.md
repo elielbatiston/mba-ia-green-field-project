@@ -655,7 +655,7 @@ All primary keys use `gen_random_uuid()`; all timestamps are `timestamptz`.
 | updated_at | timestamptz | not null, default now() | |
 
 **Relations:** RefreshToken → User (many-to-one), inverse `User.refreshTokens` (one-to-many, lazy); RefreshToken → RefreshToken (`replaced_by`, many-to-one), inverse `replaces` (one-to-many, lazy)
-**Indexes:** (user_id); (family_id); (expires_at)
+**Indexes:** (user_id); (family_id); (expires_at); (replaced_by_id)
 
 ---
 

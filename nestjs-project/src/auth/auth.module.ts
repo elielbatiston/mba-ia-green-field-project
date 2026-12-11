@@ -19,6 +19,7 @@ import { RefreshTokensService } from './refresh-tokens.service';
 import { RegistrationService } from './registration.service';
 import { SessionService } from './session.service';
 import throttleConfig from './throttle.config';
+import { TokenCleanupService } from './token-cleanup.service';
 import { ChannelsModule } from '../channels/channels.module';
 import appConfig from '../config/app.config';
 import { MailModule } from '../mail/mail.module';
@@ -58,6 +59,7 @@ import { UsersModule } from '../users/users.module';
     SessionService,
     PasswordResetService,
     RefreshCookie,
+    TokenCleanupService,
   ],
 })
 export class AuthModule {}

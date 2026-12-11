@@ -39,6 +39,7 @@ describe('ActionTokensService (integration)', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ActionTokensService,
+        { provide: DataSource, useValue: dataSource },
         { provide: authConfig.KEY, useValue: ttl },
       ],
     }).compile();

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { DataSource, EntityManager, IsNull, Raw } from 'typeorm';
+import { DataSource, EntityManager, IsNull, LessThan, Raw } from 'typeorm';
 import { UsersService } from '../users/users.service';
 import authConfig from './auth.config';
 import { RefreshToken } from './entities/refresh-token.entity';
@@ -78,6 +78,14 @@ export class RefreshTokensService {
   ): Promise<void> {
     await this.usersService.lockById(manager, userId);
     await this.revokeActive(manager, { userId });
+  }
+
+  /** Revoked rows stay until then too: reuse detection reads them. */
+  async deleteExpiredBefore(cutoff: Date): Promise<number> {
+    const { affected } = await this.dataSource.manager.delete(RefreshToken, {
+      expiresAt: LessThan(cutoff),
+    });
+    return affected ?? 0;
   }
 
   /** Returns null after revoking the family of a reused token. */

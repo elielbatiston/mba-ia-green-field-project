@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { createHash, randomBytes } from 'node:crypto';
-import { EntityManager, IsNull } from 'typeorm';
+import { DataSource, EntityManager, IsNull, LessThan } from 'typeorm';
 import authConfig from './auth.config';
 import { ACTION_TOKEN_BYTES } from './auth.constants';
 import {
@@ -15,6 +15,7 @@ export class ActionTokensService {
   private readonly ttlSeconds: Record<UserActionTokenType, number>;
 
   constructor(
+    private readonly dataSource: DataSource,
     @Inject(authConfig.KEY)
     config: ConfigType<typeof authConfig>,
   ) {
@@ -75,6 +76,13 @@ export class ActionTokensService {
 
     const [row] = result.raw as { user_id: string }[];
     return row?.user_id ?? null;
+  }
+
+  async deleteExpiredBefore(cutoff: Date): Promise<number> {
+    const { affected } = await this.dataSource.manager.delete(UserActionToken, {
+      expiresAt: LessThan(cutoff),
+    });
+    return affected ?? 0;
   }
 
   private hashToken(rawToken: string): string {

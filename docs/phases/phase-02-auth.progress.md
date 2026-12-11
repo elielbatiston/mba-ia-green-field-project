@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 15/17 completed
+**SIs:** 16/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -79,9 +79,9 @@
 - **Observations:** (1) the 429 `@ApiResponse` is declared once on `AuthController`, and `openapi.json` lists it on all 8 `/auth/*` routes; (2) the e2e also covers `forgot-password` and `resend-confirmation`, and `env.spec.ts` covers `THROTTLE_LIMIT=abc` (neither is in the plan's test list); (3) limits are per IP and `trust proxy` is not set, so behind a reverse proxy or a frontend server every client would share one counter (separate task before deploying); (4) counters live in memory, per instance (TD-21)
 
 ### SI-02.14 — Expired token cleanup job
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — cleanup integration spec (2) and app e2e (2); full suite 148 unit/integration (41 suites) and 54 e2e (10 suites), no "Jest did not exit" warning; tsc clean; lint 0 errors; build ok; `openapi.json` unchanged
+- **Observations:** (1) `ActionTokensService` now injects `DataSource`, so its integration spec provides it; (2) the `replaced_by_id` index noted in SI-02.7 was added afterwards at the user's request, with the `AddRefreshTokenReplacedByIndex` migration and the Data Model line; (3) the job runs at 03:00 server time in every instance; with several instances each runs the same idempotent delete
 
 ### SI-02.15 — Documentation alignment
 - **Status:** pending
