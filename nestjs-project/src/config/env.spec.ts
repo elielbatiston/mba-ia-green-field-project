@@ -6,6 +6,9 @@ describe('env', () => {
     DB_USERNAME: 'streamtube',
     DB_PASSWORD: 'secret',
     DB_DATABASE: 'streamtube',
+    APP_FRONTEND_URL: 'http://localhost:3001',
+    MAIL_HOST: 'mailpit',
+    MAIL_FROM: 'noreply@streamtube.local',
   };
 
   describe('loadEnv', () => {
@@ -14,6 +17,8 @@ describe('env', () => {
 
       expect(env.PORT).toBe(3000);
       expect(env.DB_PORT).toBe(5432);
+      expect(env.MAIL_PORT).toBe(1025);
+      expect(env.MAIL_SECURE).toBe(false);
       expect(env.NODE_ENV).toBe('development');
     });
 
@@ -25,7 +30,7 @@ describe('env', () => {
     });
 
     it('should report every invalid key in a single error', () => {
-      expect.assertions(3);
+      expect.assertions(6);
       try {
         loadEnv({ DB_PORT: 'abc', NODE_ENV: 'staging' });
       } catch (error) {
@@ -33,6 +38,9 @@ describe('env', () => {
         expect(message).toContain('DB_HOST');
         expect(message).toContain('DB_PORT');
         expect(message).toContain('NODE_ENV');
+        expect(message).toContain('APP_FRONTEND_URL');
+        expect(message).toContain('MAIL_HOST');
+        expect(message).toContain('MAIL_FROM');
       }
     });
 
@@ -41,11 +49,16 @@ describe('env', () => {
 
       expect(env).not.toHaveProperty('PATH');
       expect(Object.keys(env).sort()).toEqual([
+        'APP_FRONTEND_URL',
         'DB_DATABASE',
         'DB_HOST',
         'DB_PASSWORD',
         'DB_PORT',
         'DB_USERNAME',
+        'MAIL_FROM',
+        'MAIL_HOST',
+        'MAIL_PORT',
+        'MAIL_SECURE',
         'NODE_ENV',
         'PORT',
       ]);

@@ -6,12 +6,10 @@ import {
   Logger,
   Post,
 } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { IsString } from 'class-validator';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { AppModule } from '../src/app.module';
-import { configureApp } from '../src/app.setup';
+import { createE2eApp } from './utils/create-e2e-app';
 
 class ProbeDto {
   @IsString()
@@ -35,13 +33,7 @@ describe('Error format (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
-    const moduleFixture = await Test.createTestingModule({
-      imports: [AppModule],
-      controllers: [ProbeController],
-    }).compile();
-    app = moduleFixture.createNestApplication();
-    configureApp(app);
-    await app.init();
+    app = await createE2eApp(undefined, [ProbeController]);
   });
 
   afterAll(async () => {

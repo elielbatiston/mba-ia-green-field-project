@@ -1,13 +1,11 @@
-import { ArgumentsHost, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import { createHttpHostMock } from '../../../test/utils/create-http-host-mock';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 
 describe('AllExceptionsFilter', () => {
   const reply = jest.fn();
-  const response = {};
-  const host = {
-    switchToHttp: () => ({ getResponse: () => response }),
-  } as unknown as ArgumentsHost;
+  const { response, host } = createHttpHostMock();
   const filter = new AllExceptionsFilter({
     httpAdapter: { reply },
   } as unknown as HttpAdapterHost);

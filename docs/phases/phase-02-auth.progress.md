@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 1/17 completed
+**SIs:** 3/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -9,14 +9,14 @@
 - **Observations:** (1) added `src/health/terminus-exception.filter.ts` and moved `health.e2e-spec.ts` to `createE2eApp` so the Terminus-body criterion holds; (2) non-HttpException client errors from body parsing (e.g. 413 payload too large) become 500 under the catch-all, as the plan specifies it; (3) pre-existing `no-floating-promises` warning in `main.ts`; (4) `.claude/rules/nestjs-controllers.md` (global APP_GUARD + `@Public()`, mandatory Swagger, `auth-jwt.md` that does not exist) conflicted with this plan — resolved on 2026-12-11: Swagger added to the plan (SI-02.16, TD-28), rule's authentication section aligned with the plan
 
 ### SI-02.16 — OpenAPI documentation foundation
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — 6 e2e (openapi); full e2e 12 passing (4 suites); `openapi:export` verified; tsc clean; lint 0 errors
+- **Observations:** (1) `/health` 200/503 are documented by terminus' `@HealthCheck()` itself, so no explicit `@ApiResponse` was added there; (2) `openapi:export` runs in Nest preview mode (changed in the `/simplify` pass), so it needs no database and runs no migrations; (3) Jest reports "did not exit" on the full e2e run — `app.e2e-spec.ts` never closes the app, already covered by SI-02.14; (4) `npm install` reports audit vulnerabilities, not reviewed
 
 ### SI-02.2 — Transactional email infrastructure
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — 9 unit/integration (3 suites); full e2e 12 passing; build copies the `.hbs` templates; startup without `MAIL_HOST` exits 1; tsc clean; lint 0 errors
+- **Observations:** (1) `MailModule` is not imported by the app yet — SI-02.17 imports it into `AuthModule`; (2) email subjects and bodies are in English, like the API messages (the plan does not set a language); (3) Jest does not type-check these decorated signatures (an `import type` error only showed in `tsc`); (4) `npm audit` reports 22 vulnerabilities (21 moderate, 1 high), not reviewed
 
 ### SI-02.3 — User entity and users service
 - **Status:** pending
@@ -31,7 +31,7 @@
 ### SI-02.5 — Password hashing and email action tokens
 - **Status:** pending
 - **Tests:** —
-- **Observations:** none
+- **Observations:** from the `/simplify` pass: `MailService` hardcodes "24 hours" / "1 hour"; once the token TTLs are configurable, the email text will not follow them
 
 ### SI-02.6 — JWT access tokens and authentication guard
 - **Status:** pending

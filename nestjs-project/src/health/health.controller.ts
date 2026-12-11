@@ -4,8 +4,10 @@ import {
   HealthCheckService,
   TypeOrmHealthIndicator,
 } from '@nestjs/terminus';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { TerminusExceptionFilter } from './terminus-exception.filter';
 
+@ApiTags('health')
 @Controller('health')
 @UseFilters(TerminusExceptionFilter)
 export class HealthController {
@@ -15,6 +17,11 @@ export class HealthController {
   ) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'Health check',
+    description: 'Reports whether the API can reach its database.',
+  })
+  // Also documents the 200 and 503 responses with the Terminus body.
   @HealthCheck()
   check() {
     return this.health.check([

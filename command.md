@@ -342,5 +342,18 @@ os fontes com a implementação ficaram no feature/phase-02-auth
 
 OBS: Antes de executar o plano é bom pedir pra IA verificar se o plano não contradiz as regras porque no meu caso houve contradições
 
+Apos a implementadao do Step Implementation, ele verificou a janela de contexto e pediu pra compactar.
 
+```  
+/compact preserve os documents *.md lidos e resuma a implementacao, nao guarde codigo fonte lido
+```  
+
+Apos a compactacao ele pediu pro claude continuar
+
+
+```  
+continue
+```  
+
+OBS: Mesmo compactando é importante ver o contexto pra ver se continuamos
 
