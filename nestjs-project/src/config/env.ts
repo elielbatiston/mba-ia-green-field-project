@@ -1,16 +1,18 @@
 import { config as loadDotenv } from 'dotenv';
 import * as Joi from 'joi';
+import { AuthEnv, authEnvFragment } from '../auth/auth.env';
 import { DatabaseEnv, databaseEnvFragment } from '../database/database.env';
 import { MailEnv, mailEnvFragment } from '../mail/mail.env';
 import { AppEnv, appEnvFragment } from './app.env';
 
-export type Env = AppEnv & DatabaseEnv & MailEnv;
+export type Env = AppEnv & DatabaseEnv & MailEnv & AuthEnv;
 
 /** Composed schema: add each new namespace fragment here. */
 const envSchema = Joi.object<Env>().keys({
   ...appEnvFragment,
   ...databaseEnvFragment,
   ...mailEnvFragment,
+  ...authEnvFragment,
 });
 
 /**

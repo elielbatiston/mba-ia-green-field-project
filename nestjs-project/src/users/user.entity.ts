@@ -2,11 +2,13 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
+import { UserActionToken } from '../auth/entities/user-action-token.entity';
 import { Channel } from '../channels/channel.entity';
 
 @Entity('users')
@@ -34,6 +36,9 @@ export class User {
 
   @OneToOne(() => Channel, (channel) => channel.user, { lazy: true })
   channel: Promise<Channel | null>;
+
+  @OneToMany(() => UserActionToken, (token) => token.user, { lazy: true })
+  actionTokens: Promise<UserActionToken[]>;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

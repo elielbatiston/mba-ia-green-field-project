@@ -1,6 +1,7 @@
 import { DataSource, DataSourceOptions } from 'typeorm';
 import databaseConfig from '../../src/database/database.config';
 import { buildTypeOrmOptions } from '../../src/database/typeorm-options';
+import { testEntities } from './test-entities';
 
 /**
  * Builds a DataSource for integration specs. Entities are passed explicitly
@@ -14,4 +15,12 @@ export function createTestDataSource(
     ...buildTypeOrmOptions(databaseConfig()),
     entities,
   });
+}
+
+/** An initialized and migrated DataSource with every entity of the app. */
+export async function initTestDataSource(): Promise<DataSource> {
+  const dataSource = createTestDataSource(testEntities);
+  await dataSource.initialize();
+  await dataSource.runMigrations();
+  return dataSource;
 }

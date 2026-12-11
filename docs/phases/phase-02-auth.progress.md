@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 5/17 completed
+**SIs:** 6/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -29,9 +29,9 @@
 - **Observations:** (1) the lazy `User.channel` relation means a module that registers `User` also needs `Channel` registered — `users.module.integration.spec.ts` now loads `testEntities`; (2) the unique constraint on `channels.user_id` has TypeORM's generated name (`REL_…`), the plan only names `UQ_channels_handle`
 
 ### SI-02.5 — Password hashing and email action tokens
-- **Status:** pending
-- **Tests:** —
-- **Observations:** from the `/simplify` pass: `MailService` hardcodes "24 hours" / "1 hour"; once the token TTLs are configurable, the email text will not follow them
+- **Status:** completed
+- **Tests:** passing — 4 new suites (unit and integration) plus `env.spec.ts`; full suite 75 unit/integration (24 suites) and 12 e2e; tsc clean; lint 0 errors; build ok; `migration:run` applied to the dev database
+- **Observations:** (1) from the `/simplify` pass: `MailService` hardcodes "24 hours" / "1 hour", so the email text does not follow the token TTLs, which are now configurable; (2) two concurrent `issue` calls for the same user and type can both leave a usable token — the callers (SI-02.9 resend, SI-02.12 forgot password) would need `UsersService.lockById` in their transaction to prevent it
 
 ### SI-02.6 — JWT access tokens and authentication guard
 - **Status:** pending

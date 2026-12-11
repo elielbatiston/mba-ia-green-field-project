@@ -19,6 +19,9 @@ describe('env', () => {
       expect(env.DB_PORT).toBe(5432);
       expect(env.MAIL_PORT).toBe(1025);
       expect(env.MAIL_SECURE).toBe(false);
+      expect(env.AUTH_CONFIRMATION_TOKEN_TTL).toBe(86400);
+      expect(env.AUTH_RESET_TOKEN_TTL).toBe(3600);
+      expect(env.AUTH_REFRESH_GRACE_TTL).toBe(10);
       expect(env.NODE_ENV).toBe('development');
     });
 
@@ -50,6 +53,9 @@ describe('env', () => {
       expect(env).not.toHaveProperty('PATH');
       expect(Object.keys(env).sort()).toEqual([
         'APP_FRONTEND_URL',
+        'AUTH_CONFIRMATION_TOKEN_TTL',
+        'AUTH_REFRESH_GRACE_TTL',
+        'AUTH_RESET_TOKEN_TTL',
         'DB_DATABASE',
         'DB_HOST',
         'DB_PASSWORD',
