@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 11/17 completed
+**SIs:** 12/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -59,9 +59,9 @@
 - **Observations:** (1) the email trim/lowercase is now `@NormalizeEmail()` (`src/auth/dto/`), used by `RegisterDto` and `ResendConfirmationDto`; login and forgot-password should use it; (2) concurrent resends for one user can still leave two usable tokens (see SI-02.5); `UsersService.lockById` was not used because `confirm` locks the token row before the user row, so locking the user first in `resend` could deadlock; a per-user advisory lock inside `ActionTokensService.issue` would avoid both; (3) in `openapi.json` the Swagger plugin gives `ConfirmEmailDto.token` the pattern `^(0x|0h)?[0-9A-F]+$`, which looks uppercase-only while real tokens are lowercase (the API accepts them); (4) the 429 `@ApiResponse` comes with SI-02.13
 
 ### SI-02.10 — Login, refresh and logout
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — unit and e2e of this SI; full suite 134 unit/integration (37 suites) and 34 e2e; tsc clean; lint 0 errors; build ok
+- **Observations:** (1) the cookie helper is the injectable `RefreshCookie`, with a small unit spec (`refresh-cookie.spec.ts`) beyond the plan's test list, because `Secure` in production is not reachable from e2e; (2) for SI-02.12: a login that verified the old password while a reset commits can still insert a session after `revokeAllForUser`, since `login` takes no user lock; (3) a rejected refresh leaves the cookie in place (the plan asks for no clearing); (4) context7 shows `httpAdapter.setCookie`, which the installed NestJS 11 does not have, so `res.cookie` was used as planned; (5) the 429 `@ApiResponse` comes with SI-02.13; (6) SI-02.12 should use `PASSWORD_MIN_LENGTH`/`PASSWORD_MAX_LENGTH` from `auth.constants.ts` and `leaveGraceWindow` lives in `test/utils/`
 
 ### SI-02.11 — Current user endpoint
 - **Status:** pending

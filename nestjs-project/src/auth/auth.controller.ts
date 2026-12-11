@@ -5,20 +5,33 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
+  Res,
+  UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
   getSchemaPath,
 } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
 import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
 import { UserResponseDto } from '../users/dto/user-response.dto';
 import { ConfirmEmailDto } from './dto/confirm-email.dto';
+import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResendConfirmationDto } from './dto/resend-confirmation.dto';
+import { TokenResponseDto } from './dto/token-response.dto';
 import { EmailConfirmationService } from './email-confirmation.service';
+import type { AuthenticatedUser } from './jwt/authenticated-user';
+import { CurrentUser } from './jwt/current-user.decorator';
+import { JwtAuthGuard } from './jwt/jwt-auth.guard';
+import { RefreshCookie } from './refresh-cookie';
 import { RegistrationService } from './registration.service';
+import { SessionService } from './session.service';
+import type { Session } from './session.service';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -26,6 +39,8 @@ export class AuthController {
   constructor(
     private readonly registrationService: RegistrationService,
     private readonly emailConfirmationService: EmailConfirmationService,
+    private readonly sessionService: SessionService,
+    private readonly refreshCookie: RefreshCookie,
   ) {}
 
   @Post('register')
@@ -87,5 +102,99 @@ export class AuthController {
   })
   resendConfirmation(@Body() dto: ResendConfirmationDto): Promise<void> {
     return this.emailConfirmationService.resend(dto.email);
+  }
+
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  // The body carries a token.
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Log in',
+    description:
+      'Opens a session: returns an access token and sets the `refresh_token` cookie.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Session opened',
+    type: TokenResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'VALIDATION_ERROR',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'INVALID_CREDENTIALS',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'EMAIL_NOT_CONFIRMED',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  async login(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TokenResponseDto> {
+    const session = await this.sessionService.login(dto.email, dto.password);
+    return this.deliver(res, session);
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Refresh a session',
+    description:
+      'Exchanges the `refresh_token` cookie for a new access token and a rotated cookie.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Session refreshed',
+    type: TokenResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'INVALID_REFRESH_TOKEN or TOKEN_REUSE_DETECTED',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TokenResponseDto> {
+    const session = await this.sessionService.refresh(
+      this.refreshCookie.read(req),
+    );
+    return this.deliver(res, session);
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Log out',
+    description:
+      'Ends every session of the user and clears the `refresh_token` cookie.',
+  })
+  @ApiResponse({ status: 204, description: 'Logged out' })
+  @ApiResponse({
+    status: 401,
+    description: 'INVALID_ACCESS_TOKEN',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  async logout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.sessionService.logout(user.id);
+    this.refreshCookie.clear(res);
+  }
+
+  /** The refresh token travels only in the cookie, never in the body. */
+  private deliver(res: Response, session: Session): TokenResponseDto {
+    this.refreshCookie.set(res, session.refreshToken);
+    return session.tokens;
   }
 }

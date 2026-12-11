@@ -10,15 +10,19 @@ import { RefreshToken } from './entities/refresh-token.entity';
 import { AuthMailListener } from './events/auth-mail.listener';
 import { JwtAuthModule } from './jwt/jwt-auth.module';
 import jwtConfig from './jwt/jwt.config';
+import { RefreshCookie } from './refresh-cookie';
 import { PasswordHasherService } from './password-hasher.service';
 import { RefreshTokensService } from './refresh-tokens.service';
 import { RegistrationService } from './registration.service';
+import { SessionService } from './session.service';
 import { ChannelsModule } from '../channels/channels.module';
+import appConfig from '../config/app.config';
 import { MailModule } from '../mail/mail.module';
 import { UsersModule } from '../users/users.module';
 
 @Module({
   imports: [
+    ConfigModule.forFeature(appConfig),
     ConfigModule.forFeature(authConfig),
     ConfigModule.forFeature(jwtConfig),
     TypeOrmModule.forFeature([UserActionToken, RefreshToken]),
@@ -35,6 +39,8 @@ import { UsersModule } from '../users/users.module';
     AuthMailListener,
     RegistrationService,
     EmailConfirmationService,
+    SessionService,
+    RefreshCookie,
   ],
 })
 export class AuthModule {}

@@ -4,6 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { initTestDataSource } from '../../test/utils/create-test-data-source';
 import { insertUser } from '../../test/utils/insert-user';
+import { leaveGraceWindow } from '../../test/utils/leave-grace-window';
 import { User } from '../users/user.entity';
 import { UsersService } from '../users/users.service';
 import authConfig from './auth.config';
@@ -44,11 +45,6 @@ describe('RefreshTokensService (integration)', () => {
 
   const activeIds = async () =>
     (await rows()).filter((row) => !row.revokedAt).map((row) => row.id);
-
-  const leaveTheGraceWindow = () =>
-    dataSource.query(
-      `UPDATE refresh_tokens SET revoked_at = revoked_at - interval '11 seconds'`,
-    );
 
   beforeAll(async () => {
     dataSource = await initTestDataSource();
@@ -130,7 +126,7 @@ describe('RefreshTokensService (integration)', () => {
     const first = await issue();
     const other = await issue();
     const next = await service.rotate(first.token);
-    await leaveTheGraceWindow();
+    await leaveGraceWindow(dataSource);
 
     await expect(service.rotate(first.token)).rejects.toThrow(
       TokenReuseDetectedException,

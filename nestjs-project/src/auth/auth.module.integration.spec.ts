@@ -7,6 +7,7 @@ import { EmailConfirmationService } from './email-confirmation.service';
 import { PasswordHasherService } from './password-hasher.service';
 import { RefreshTokensService } from './refresh-tokens.service';
 import { RegistrationService } from './registration.service';
+import { SessionService } from './session.service';
 
 describe('AuthModule (integration)', () => {
   it('should compile and provide its services', async () => {
@@ -30,6 +31,7 @@ describe('AuthModule (integration)', () => {
     expect(moduleRef.get(EmailConfirmationService)).toBeInstanceOf(
       EmailConfirmationService,
     );
+    expect(moduleRef.get(SessionService)).toBeInstanceOf(SessionService);
     expect(moduleRef.get(AuthController)).toBeInstanceOf(AuthController);
     await moduleRef.close();
   });
