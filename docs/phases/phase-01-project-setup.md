@@ -47,14 +47,14 @@ Give `nestjs-project` validated configuration, a PostgreSQL connection through T
 - Create `nestjs-project/docker/postgres/init/01-create-test-database.sql`, which idempotently creates `streamtube_test` owned by `streamtube` (`SELECT 'CREATE DATABASE …' WHERE NOT EXISTS (…) \gexec`), and mount `./docker/postgres/init` read-only at `/docker-entrypoint-initdb.d` on the `db` service in `compose.yml`.
 - Create the committed `nestjs-project/.env.test` with `NODE_ENV=test` and `DB_DATABASE=streamtube_test` only (no secrets).
 - Create `test/setup-env.ts`, which loads `.env.test` and then `.env` with dotenv (no override), so test values win and the remaining vars come from `.env`.
-- Update the Jest config in `package.json`: `testRegex: '.*\\.(spec|integration-spec)\\.ts$'`, `setupFiles: ['<rootDir>/../test/setup-env.ts']`. Add the same `setupFiles` to `test/jest-e2e.json`, and append `--runInBand` to the `test:e2e` script.
+- Update the Jest config in `package.json`: `testRegex: '.*\\.spec\\.ts$'`, `setupFiles: ['<rootDir>/../test/setup-env.ts']`. Add the same `setupFiles` to `test/jest-e2e.json`, and append `--runInBand` to the `test:e2e` script.
 
 **Dependencies:** SI-01.1
 
 **Acceptance criteria:**
 - After `docker compose down -v && docker compose up -d`, `docker compose exec db psql -U streamtube -lqt` lists both `streamtube` and `streamtube_test`
 - Re-running the init script against a DB that already exists completes without error
-- `npm test` discovers and runs `*.integration-spec.ts` files alongside `*.spec.ts`
+- `npm test` discovers and runs `*.integration.spec.ts` files alongside `*.spec.ts`
 - Inside any Jest run (unit, integration, e2e), `process.env.DB_DATABASE` is `streamtube_test` and `DB_HOST` is `db`
 
 ---
@@ -74,7 +74,7 @@ Give `nestjs-project` validated configuration, a PostgreSQL connection through T
 
 | File | Layer | Verifies |
 |------|-------|----------|
-| src/database/database.integration-spec.ts | Integration | module compiles and connects to `streamtube_test`; boot creates the `migrations` table; no other tables created (synchronize off) |
+| src/database/database.integration.spec.ts | Integration | module compiles and connects to `streamtube_test`; boot creates the `migrations` table; no other tables created (synchronize off) |
 
 **Dependencies:** SI-01.1, SI-01.2
 
@@ -127,7 +127,7 @@ Give `nestjs-project` validated configuration, a PostgreSQL connection through T
 | File | Layer | Verifies |
 |------|-------|----------|
 | src/database/seeds/seed-runner.spec.ts | Unit | execution order; stop on first failure; production guard; empty list is a no-op |
-| src/database/seeds/seed-runner.integration-spec.ts | Integration | a failing seeder's writes are rolled back while earlier seeders' writes persist (probe table on `streamtube_test`, dropped in `afterAll`) |
+| src/database/seeds/seed-runner.integration.spec.ts | Integration | a failing seeder's writes are rolled back while earlier seeders' writes persist (probe table on `streamtube_test`, dropped in `afterAll`) |
 
 **Dependencies:** SI-01.4
 
@@ -210,7 +210,7 @@ Give `nestjs-project` validated configuration, a PostgreSQL connection through T
 
 **Technical actions:**
 - Rewrite `src/config/app.config.ts` (`registerAs('app')`: `nodeEnv`, `port`) to map from `getEnv()`, with no `process.env`, `Number(...)`, `as string` or `??` defaults.
-- Move `src/config/database.config.ts` to `src/database/database.config.ts` (`registerAs('database')`: host, port, username, password, database), mapped from `getEnv()` the same way. Update every import: `database.module.ts`, `data-source.ts`, `test/utils/create-test-data-source.ts` and `database.integration-spec.ts`.
+- Move `src/config/database.config.ts` to `src/database/database.config.ts` (`registerAs('database')`: host, port, username, password, database), mapped from `getEnv()` the same way. Update every import: `database.module.ts`, `data-source.ts`, `test/utils/create-test-data-source.ts` and `database.integration.spec.ts`.
 - Change `ConfigModule.forRoot` in `AppModule` to `{ isGlobal: true, cache: true, ignoreEnvFile: true, load: [appConfig] }`, removing `validationSchema` and `validationOptions`. The factory's call to `getEnv()` now does the validation, and `getEnv()` is the only code that reads `.env`.
 - In `DatabaseModule`, add `ConfigModule.forFeature(databaseConfig)` to `imports` and to the `TypeOrmModule.forRootAsync` `imports`, so the module registers its own namespace and `databaseConfig.KEY` resolves through `ConfigType<typeof databaseConfig>`. `main.ts` keeps reading the port via `appConfig.KEY` + `ConfigType`.
 
@@ -218,7 +218,7 @@ Give `nestjs-project` validated configuration, a PostgreSQL connection through T
 
 | File | Layer | Verifies |
 |------|-------|----------|
-| src/database/database.integration-spec.ts | Integration | (updated) `DatabaseModule` compiles when `AppModule`'s `ConfigModule` loads only `appConfig`, so `databaseConfig.KEY` comes from `forFeature`; it still connects to `streamtube_test` and only the `migrations` table exists |
+| src/database/database.integration.spec.ts | Integration | (updated) `DatabaseModule` compiles when `AppModule`'s `ConfigModule` loads only `appConfig`, so `databaseConfig.KEY` comes from `forFeature`; it still connects to `streamtube_test` and only the `migrations` table exists |
 
 **Dependencies:** SI-01.8
 

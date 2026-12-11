@@ -6,30 +6,28 @@ description: 'Controller conventions — REST compliance, no silent errors, pref
 
 # Controller Rules
 
-## Authentication: Default-Protected Endpoints
+## Authentication: Opt-in Guard
 
-The application registers a JWT guard globally via `APP_GUARD`. **Every endpoint is protected by default.** Public endpoints must opt out explicitly with the `@Public()` decorator:
+There is **no global authentication guard**. Routes are public by default, and a protected route opts in with `@UseGuards(JwtAuthGuard)`, reading the caller with `@CurrentUser()`:
 
 ```typescript
-import { Public } from '../auth/decorators/public.decorator';
-
-@Public()
-@Get()
-list() { ... }
+@Get('me')
+@UseGuards(JwtAuthGuard)
+getMe(@CurrentUser() user: { id: string }) { ... }
 ```
 
-When you add a new controller anywhere in the project (videos, comments, channels, etc.), decide per-method which routes should be public and annotate them. Forgetting `@Public()` on what should be a public route causes a 401 on calls that should succeed; forgetting it on what should be authenticated is far worse — it leaks a protected endpoint.
+A module that uses the guard imports `JwtAuthModule` (`src/auth/jwt/`). Do not register `JwtAuthGuard` as `APP_GUARD` and do not add a `@Public()` decorator.
 
-Do not invert the convention by trying to apply the JWT guard locally — the guard is global and stays global.
+Because routes are public by default, a forgotten guard silently exposes a protected endpoint: decide per method when adding one, and cover each protected route with an e2e test that expects 401 without a token.
 
-For auth-domain rules (token rotation, `jti`, password reset flow, etc.) see `auth-jwt.md`.
+For auth-domain rules (`jti`, rotation, reuse detection, password reset) see `auth-jwt.md`; the decisions behind them are in `docs/decisions/technical-decisions-phase-02-auth.md`.
 
 ## REST Compliance
 
 Controllers are the HTTP layer — they must follow the REST. When editing a controller, enforce:
 
 - Use the correct HTTP method decorator (`@Get`, `@Post`, `@Patch`, `@Delete`) matching the operation semantics
-- Return the correct status code: `@HttpCode(201)` for POST, `@HttpCode(204)` for DELETE with no body
+- Return the correct status code: 201 only for a POST that creates a resource; an action POST returns 200 with `@HttpCode(200)` when it has a body (e.g. login) or 204 with `@HttpCode(204)` when it has none (e.g. logout); a DELETE with no body returns 204
 - Use plural nouns in `@Controller('resources')` — e.g., `@Controller('users')`, not `@Controller('user')`
 - Nest sub-resources: `@Controller('channels/:channelId/videos')`
 
@@ -82,17 +80,20 @@ Each handler must declare:
 
 Error responses must reference the shared `ApiErrorEnvelope` DTO (`nestjs-project/src/common/openapi/api-error-envelope.dto.ts`) via `getSchemaPath(ApiErrorEnvelope)`. Do not invent ad-hoc error shapes and do not inline error schemas — every endpoint in the API returns the same error envelope, and the documentation must reflect that.
 
+**One exception:** `GET /health`. Its 503 keeps the Terminus report as the body (handled by `src/health/terminus-exception.filter.ts`), because monitoring tools read that shape. Document it with the Terminus schema, not `ApiErrorEnvelope`.
+
 `204 No Content` responses carry no body, so they must not declare a `schema`.
 
 ### Authenticated endpoints
 
-Protected handlers (those without `@Public()`) must include `@ApiBearerAuth('access-token')` so Swagger UI offers the Authorize button and includes the `Authorization: Bearer …` header in try-it-out calls. Methods marked `@Public()` must **not** carry `@ApiBearerAuth` — that would falsely advertise the endpoint as requiring auth.
+Protected handlers (those with `@UseGuards(JwtAuthGuard)`) must include `@ApiBearerAuth('access-token')` so Swagger UI offers the Authorize button and includes the `Authorization: Bearer …` header in try-it-out calls. Handlers without the guard must **not** carry `@ApiBearerAuth` — that would falsely advertise the endpoint as requiring auth.
 
 ```typescript
 @Get('me')
+@UseGuards(JwtAuthGuard)
 @ApiBearerAuth('access-token')
 @ApiOperation({ summary: 'Get current user', ... })
-me(@CurrentUser() user: JwtPayload): JwtPayload { ... }
+getMe(@CurrentUser() user: { id: string }) { ... }
 ```
 
 ### Canonical example

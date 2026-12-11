@@ -113,11 +113,11 @@ Choose the suffix by what the test really does, not by where the code under test
 
 | Suffix                  | Purpose                                                              | DB / external I/O | Location                     |
 |-------------------------|----------------------------------------------------------------------|-------------------|------------------------------|
-| `*.spec.ts`             | **Unit** — pure logic, all collaborators mocked                      | Forbidden         | Next to the source file      |
-| `*.integration-spec.ts` | **Integration** — exercises real DB, real repositories, real modules | Required          | Next to the source file      |
+| `*.spec.ts`             | **Unit** — pure logic, all collaborators mocked (any `*.spec.ts` without `.integration`)                      | Forbidden         | Next to the source file      |
+| `*.integration.spec.ts` | **Integration** — exercises real DB, real repositories, real modules | Required          | Next to the source file      |
 | `*.e2e-spec.ts`         | **End-to-end** — full HTTP cycle via `supertest`                     | Required          | `nestjs-project/test/`       |
 
-A test that constructs a `TypeOrmModule.forRoot`, opens a connection, or hits the `db` service **must** be `*.integration-spec.ts`, never `*.spec.ts`. A test that boots the full Nest application and makes HTTP calls **must** be `*.e2e-spec.ts`.
+A test that constructs a `TypeOrmModule.forRoot`, opens a connection, or hits the `db` service **must** be `*.integration.spec.ts`, never a plain `*.spec.ts`. A test that boots the full Nest application and makes HTTP calls **must** be `*.e2e-spec.ts`.
 
 Conventions for **how to write** each kind of test (mocking patterns, AAA structure, override strategies for global guards, etc.) live in `.claude/rules/nestjs-testing.md` and load when you edit a test file.
 
@@ -126,7 +126,7 @@ Conventions for **how to write** each kind of test (mocking patterns, AAA struct
 These settings are required in `package.json` (jest config) and `test/jest-e2e.json` for the project's tests to work correctly:
 
 - `setupFiles: ["<rootDir>/../test/setup-env.ts"]` (unit/integration) and `["<rootDir>/setup-env.ts"]` (e2e) — `test/setup-env.ts` pre-populates `process.env` from `.env.test` first and then `.env` (dotenv never overrides), so every Jest run uses `DB_DATABASE=streamtube_test` while `DB_HOST` and the credentials come from `.env`. `getEnv()` then validates that merged environment. Without the setup file, tests would hit the dev database or fail env validation.
-- `testRegex: '.*\\.(spec|integration-spec)\\.ts$'` — covers both unit (`*.spec.ts`) and integration (`*.integration-spec.ts`) suffixes.
+- `testRegex: '.*\\.spec\\.ts$'` — covers both unit (`*.spec.ts`) and integration (`*.integration.spec.ts`) suffixes.
 
 Do not add new test-file suffixes; if a new test type is needed, update the regex deliberately.
 
@@ -148,7 +148,7 @@ Do not add new test-file suffixes; if a new test type is needed, update the rege
   2. add the fragment to the composed schema (and the `Env` type) in `src/config/env.ts`;
   3. create `<module>/<name>.config.ts` with `registerAs` mapping from `getEnv()` (no defaults or parsing there);
   4. add `ConfigModule.forFeature(<name>Config)` to the owning module and a block to `.env.example`.
-- `.env.example` is the commented index of every variable, grouped by namespace. Compose takes the `db` credentials (`POSTGRES_*`) from `DB_USERNAME`/`DB_PASSWORD`/`DB_DATABASE` in `.env`, so `.env` must exist before `docker compose up`. `.env.test` is an overlay with only `NODE_ENV=test` and `DB_DATABASE=streamtube_test`.
+- `.env.example` is the commented index of every variable, grouped by namespace. Compose takes the `db` credentials (`POSTGRES_*`) from `DB_USERNAME`/`DB_PASSWORD`/`DB_DATABASE` in `.env`, so `.env` must exist before `docker compose up`. `.env.test` is an overlay with `NODE_ENV=test`, `DB_DATABASE=streamtube_test` and, once rate limiting exists (Phase 02, SI-02.13), high `THROTTLE_LIMIT` and `THROTTLE_STRICT_LIMIT` values so test suites aren't throttled.
 
 ## Environment File Conventions
 
