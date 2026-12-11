@@ -9,3 +9,6 @@ export const ARGON2_OPTIONS = {
 } as const;
 
 export const ACTION_TOKEN_BYTES = 32;
+
+/** Transactions repeated when a concurrent registration takes the same handle. */
+export const REGISTRATION_HANDLE_RETRIES = 5;

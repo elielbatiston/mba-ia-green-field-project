@@ -1,13 +1,5 @@
-import { QueryFailedError } from 'typeorm';
+import { queryFailed } from '../../test/utils/query-failed';
 import { isUniqueViolation } from './unique-violation';
-
-function queryFailed(code: string, constraint: string): QueryFailedError {
-  return new QueryFailedError(
-    'INSERT',
-    [],
-    Object.assign(new Error('query failed'), { code, constraint }),
-  );
-}
 
 describe('isUniqueViolation', () => {
   it('should be true for code 23505 on the given constraint', () => {

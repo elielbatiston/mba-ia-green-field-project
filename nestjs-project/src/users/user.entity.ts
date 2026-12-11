@@ -11,9 +11,10 @@ import {
 import { RefreshToken } from '../auth/entities/refresh-token.entity';
 import { UserActionToken } from '../auth/entities/user-action-token.entity';
 import { Channel } from '../channels/channel.entity';
+import { USERS_EMAIL_CONSTRAINT } from './users.constants';
 
 @Entity('users')
-@Unique('UQ_users_email', ['email'])
+@Unique(USERS_EMAIL_CONSTRAINT, ['email'])
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;

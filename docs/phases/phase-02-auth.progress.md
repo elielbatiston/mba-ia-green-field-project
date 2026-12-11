@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 9/17 completed
+**SIs:** 10/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -49,9 +49,9 @@
 - **Observations:** (1) the failure warning carries the user id and the error code, not the error message, which can quote the recipient address; (2) with `{ async: true }`, `emitAsync` resolves before the handler ends, so tests of later SIs must wait for the email (`waitForMessageTo`); (3) delivery from a published event to Mailpit is not covered by one test here: the listener spec mocks `MailService`, whose delivery is covered by SI-02.2; (4) dispatch is in memory with no retry, so a send in flight is lost if the process stops
 
 ### SI-02.8 — Registration
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — unit, integration and e2e of this SI; full suite 120 unit/integration (33 suites) and 18 e2e; tsc clean; lint 0 errors; build ok
+- **Observations:** (1) deviation from the plan, applied in the `/simplify` pass: the password is hashed once before the transaction, not as its step 1, so Argon2 does not run while a DB connection is held nor again on each handle retry; (2) `openapi.json` was re-exported to include `POST /auth/register`; (3) the 429 `@ApiResponse` comes with SI-02.13; (4) SI-02.9 needs the same email trim/lowercase as `RegisterDto`: share the transform only, keeping `@IsEmail`/`@MaxLength` on each field so the Swagger plugin still reads them
 
 ### SI-02.9 — Email confirmation and resend
 - **Status:** pending

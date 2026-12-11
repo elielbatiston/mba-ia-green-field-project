@@ -1,12 +1,18 @@
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { compileWithDatabase } from '../../test/utils/compile-with-database';
 import { ActionTokensService } from './action-tokens.service';
+import { AuthController } from './auth.controller';
 import { AuthModule } from './auth.module';
 import { PasswordHasherService } from './password-hasher.service';
 import { RefreshTokensService } from './refresh-tokens.service';
+import { RegistrationService } from './registration.service';
 
 describe('AuthModule (integration)', () => {
   it('should compile and provide its services', async () => {
-    const moduleRef = await compileWithDatabase(AuthModule);
+    const moduleRef = await compileWithDatabase(
+      EventEmitterModule.forRoot(),
+      AuthModule,
+    );
 
     expect(moduleRef.get(ActionTokensService)).toBeInstanceOf(
       ActionTokensService,
@@ -17,6 +23,10 @@ describe('AuthModule (integration)', () => {
     expect(moduleRef.get(RefreshTokensService)).toBeInstanceOf(
       RefreshTokensService,
     );
+    expect(moduleRef.get(RegistrationService)).toBeInstanceOf(
+      RegistrationService,
+    );
+    expect(moduleRef.get(AuthController)).toBeInstanceOf(AuthController);
     await moduleRef.close();
   });
 });

@@ -10,9 +10,10 @@ import {
 } from 'typeorm';
 import { User } from '../users/user.entity';
 import { CHANNEL_HANDLE_MAX_LENGTH } from './channel-handle';
+import { CHANNELS_HANDLE_CONSTRAINT } from './channels.constants';
 
 @Entity('channels')
-@Unique('UQ_channels_handle', ['handle'])
+@Unique(CHANNELS_HANDLE_CONSTRAINT, ['handle'])
 export class Channel {
   @PrimaryGeneratedColumn('uuid')
   id: string;

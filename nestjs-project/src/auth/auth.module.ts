@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ActionTokensService } from './action-tokens.service';
+import { AuthController } from './auth.controller';
 import authConfig from './auth.config';
 import { UserActionToken } from './entities/user-action-token.entity';
 import { RefreshToken } from './entities/refresh-token.entity';
@@ -10,6 +11,8 @@ import { JwtAuthModule } from './jwt/jwt-auth.module';
 import jwtConfig from './jwt/jwt.config';
 import { PasswordHasherService } from './password-hasher.service';
 import { RefreshTokensService } from './refresh-tokens.service';
+import { RegistrationService } from './registration.service';
+import { ChannelsModule } from '../channels/channels.module';
 import { MailModule } from '../mail/mail.module';
 import { UsersModule } from '../users/users.module';
 
@@ -21,12 +24,15 @@ import { UsersModule } from '../users/users.module';
     JwtAuthModule,
     MailModule,
     UsersModule,
+    ChannelsModule,
   ],
+  controllers: [AuthController],
   providers: [
     PasswordHasherService,
     ActionTokensService,
     RefreshTokensService,
     AuthMailListener,
+    RegistrationService,
   ],
 })
 export class AuthModule {}
