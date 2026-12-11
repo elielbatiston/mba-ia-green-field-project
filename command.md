@@ -334,7 +334,13 @@ Dessa forma é necessário ficar de olho no contexto pra ver se não está estou
 
 os fontes com a implementação ficaram no feature/phase-02-auth
 
+# Execução da implementação da fase 02 usando a skill implement-phase
 
+```  
+/implement-phase @docs/phases/phase-02-auth.md
+```  
+
+OBS: Antes de executar o plano é bom pedir pra IA verificar se o plano não contradiz as regras porque no meu caso houve contradições
 
 
 
