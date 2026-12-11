@@ -1,4 +1,5 @@
+import { Channel } from '../../src/channels/channel.entity';
 import { User } from '../../src/users/user.entity';
 
 /** Every entity of the app. Test data sources pass this to TypeORM. */
-export const testEntities = [User];
+export const testEntities = [User, Channel];

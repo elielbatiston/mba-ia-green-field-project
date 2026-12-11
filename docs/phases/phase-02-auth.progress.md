@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 4/17 completed
+**SIs:** 5/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -24,9 +24,9 @@
 - **Observations:** (1) `UsersService` lookups expect an already normalized email (the plan normalizes in the DTOs); (2) `installExtensions: false` was added next to `uuidExtension: 'pgcrypto'` (`gen_random_uuid()` is built into PostgreSQL 17), so a future extension such as `citext` must be created in a migration; (3) in tests, `repository.insert()` writes the generated id back into the object passed to it
 
 ### SI-02.4 — Channel entity and handle generation
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — 14 unit/integration (5 suites); full suite 58 unit/integration and 12 e2e; tsc clean; lint 0 errors; build ok; `migration:run` applied to the dev database
+- **Observations:** (1) the lazy `User.channel` relation means a module that registers `User` also needs `Channel` registered — `users.module.integration.spec.ts` now loads `testEntities`; (2) the unique constraint on `channels.user_id` has TypeORM's generated name (`REL_…`), the plan only names `UQ_channels_handle`
 
 ### SI-02.5 — Password hashing and email action tokens
 - **Status:** pending

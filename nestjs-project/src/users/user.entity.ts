@@ -2,10 +2,12 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  OneToOne,
   PrimaryGeneratedColumn,
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
+import { Channel } from '../channels/channel.entity';
 
 @Entity('users')
 @Unique('UQ_users_email', ['email'])
@@ -29,6 +31,9 @@ export class User {
   /** Null while the email is unconfirmed. */
   @Column({ name: 'email_confirmed_at', type: 'timestamptz', nullable: true })
   emailConfirmedAt: Date | null;
+
+  @OneToOne(() => Channel, (channel) => channel.user, { lazy: true })
+  channel: Promise<Channel | null>;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

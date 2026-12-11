@@ -357,3 +357,6 @@ continue
 
 OBS: Mesmo compactando é importante ver o contexto pra ver se continuamos
 
+Durante a execução, ele foi adicionando alguns pontos que ele pegou nas observações do .progress.md. Então, a IA adicionou a observação e ele foi e complementou
+
+

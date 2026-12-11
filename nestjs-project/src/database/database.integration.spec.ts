@@ -1,27 +1,13 @@
-import { ConfigModule } from '@nestjs/config';
-import { Test, TestingModule } from '@nestjs/testing';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
-import { testEntities } from '../../test/utils/test-entities';
-import appConfig from '../config/app.config';
-import { DatabaseModule } from './database.module';
+import { compileWithDatabase } from '../../test/utils/compile-with-database';
 
 describe('DatabaseModule (integration)', () => {
   let moduleRef: TestingModule;
   let dataSource: DataSource;
 
   beforeAll(async () => {
-    moduleRef = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({
-          isGlobal: true,
-          ignoreEnvFile: true,
-          load: [appConfig],
-        }),
-        DatabaseModule,
-        TypeOrmModule.forFeature(testEntities),
-      ],
-    }).compile();
+    moduleRef = await compileWithDatabase();
     await moduleRef.init();
     dataSource = moduleRef.get(DataSource);
   });

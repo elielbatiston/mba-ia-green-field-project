@@ -1,7 +1,8 @@
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { createTestDataSource } from '../../test/utils/create-test-data-source';
+import { rolledBack } from '../../test/utils/rolled-back';
 import { testEntities } from '../../test/utils/test-entities';
 import { User } from './user.entity';
 import { UsersService } from './users.service';
@@ -11,18 +12,6 @@ describe('UsersService (integration)', () => {
   let service: UsersService;
 
   const userData = { email: 'maria@example.com', passwordHash: 'hash' };
-
-  async function rolledBack(
-    work: (manager: EntityManager) => Promise<unknown>,
-  ): Promise<void> {
-    const rollback = new Error('rollback');
-    await expect(
-      dataSource.transaction(async (manager) => {
-        await work(manager);
-        throw rollback;
-      }),
-    ).rejects.toBe(rollback);
-  }
 
   beforeAll(async () => {
     dataSource = createTestDataSource(testEntities);
@@ -89,7 +78,9 @@ describe('UsersService (integration)', () => {
   });
 
   it('should create inside the caller transaction', async () => {
-    await rolledBack((manager) => service.create(manager, userData));
+    await rolledBack(dataSource, (manager) =>
+      service.create(manager, userData),
+    );
 
     await expect(service.findByEmail(userData.email)).resolves.toBeNull();
   });
@@ -97,7 +88,7 @@ describe('UsersService (integration)', () => {
   it('should update inside the caller transaction', async () => {
     const { id } = await service.create(undefined, userData);
 
-    await rolledBack(async (manager) => {
+    await rolledBack(dataSource, async (manager) => {
       await service.markEmailConfirmed(manager, id);
       await service.updatePasswordHash(manager, id, 'new-hash');
     });
