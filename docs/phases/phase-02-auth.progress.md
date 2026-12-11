@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 6/17 completed
+**SIs:** 7/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -34,9 +34,9 @@
 - **Observations:** (1) from the `/simplify` pass: `MailService` hardcodes "24 hours" / "1 hour", so the email text does not follow the token TTLs, which are now configurable; (2) two concurrent `issue` calls for the same user and type can both leave a usable token — the callers (SI-02.9 resend, SI-02.12 forgot password) would need `UsersService.lockById` in their transaction to prevent it
 
 ### SI-02.6 — JWT access tokens and authentication guard
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — 3 new unit suites plus `env.spec.ts`; full suite 89 unit/integration (27 suites) and 12 e2e; tsc clean; lint 0 errors; build ok; boot fails with exit 1 for a short or equal secret
+- **Observations:** (1) fixed in `env.ts`: a failed validation logged every env value, secrets included, because Nest prints Joi's error object — it now throws a plain `Error` with the message only; (2) `JwtAuthModule` is not imported by the app yet — its first consumers are the next auth SIs; (3) `.env.example` ships placeholder JWT secrets that pass validation, so production must override them (nothing rejects the placeholders)
 
 ### SI-02.7 — Refresh token rotation store
 - **Status:** pending

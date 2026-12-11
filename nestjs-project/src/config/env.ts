@@ -1,11 +1,12 @@
 import { config as loadDotenv } from 'dotenv';
 import * as Joi from 'joi';
 import { AuthEnv, authEnvFragment } from '../auth/auth.env';
+import { JwtEnv, jwtEnvFragment } from '../auth/jwt/jwt.env';
 import { DatabaseEnv, databaseEnvFragment } from '../database/database.env';
 import { MailEnv, mailEnvFragment } from '../mail/mail.env';
 import { AppEnv, appEnvFragment } from './app.env';
 
-export type Env = AppEnv & DatabaseEnv & MailEnv & AuthEnv;
+export type Env = AppEnv & DatabaseEnv & MailEnv & AuthEnv & JwtEnv;
 
 /** Composed schema: add each new namespace fragment here. */
 const envSchema = Joi.object<Env>().keys({
@@ -13,6 +14,7 @@ const envSchema = Joi.object<Env>().keys({
   ...databaseEnvFragment,
   ...mailEnvFragment,
   ...authEnvFragment,
+  ...jwtEnvFragment,
 });
 
 /**
@@ -22,13 +24,21 @@ const envSchema = Joi.object<Env>().keys({
 export function loadEnv(
   source: Record<string, string | undefined> = process.env,
 ): Readonly<Env> {
-  const env = Joi.attempt(
-    source,
-    envSchema,
-    'Invalid environment configuration:',
-    { abortEarly: false, stripUnknown: true },
-  );
-  return Object.freeze(env);
+  const result = envSchema.validate(source, {
+    abortEarly: false,
+    stripUnknown: true,
+  });
+  if (result.error) {
+    // Keys and rule names only: Joi's error object holds every value, secrets
+    // included, and some of its messages quote them.
+    const problems = result.error.details.map(
+      ({ context, type }) => `${context?.key} (${type})`,
+    );
+    throw new Error(
+      `Invalid environment configuration: ${problems.join(', ')}`,
+    );
+  }
+  return Object.freeze(result.value);
 }
 
 let cached: Readonly<Env> | undefined;

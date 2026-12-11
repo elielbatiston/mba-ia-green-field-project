@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { getEnv, loadEnv } from './env';
 
 describe('env', () => {
@@ -9,6 +10,8 @@ describe('env', () => {
     APP_FRONTEND_URL: 'http://localhost:3001',
     MAIL_HOST: 'mailpit',
     MAIL_FROM: 'noreply@streamtube.local',
+    JWT_ACCESS_SECRET: 'a'.repeat(32),
+    JWT_REFRESH_SECRET: 'r'.repeat(32),
   };
 
   describe('loadEnv', () => {
@@ -22,6 +25,8 @@ describe('env', () => {
       expect(env.AUTH_CONFIRMATION_TOKEN_TTL).toBe(86400);
       expect(env.AUTH_RESET_TOKEN_TTL).toBe(3600);
       expect(env.AUTH_REFRESH_GRACE_TTL).toBe(10);
+      expect(env.JWT_ACCESS_TTL).toBe(900);
+      expect(env.JWT_REFRESH_TTL).toBe(604800);
       expect(env.NODE_ENV).toBe('development');
     });
 
@@ -47,6 +52,39 @@ describe('env', () => {
       }
     });
 
+    it.each(['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'])(
+      'should report %s shorter than 32 characters',
+      (key) => {
+        expect(() =>
+          loadEnv({ ...validSource, [key]: 'x'.repeat(31) }),
+        ).toThrow(key);
+      },
+    );
+
+    it('should report a refresh secret equal to the access secret', () => {
+      expect(() =>
+        loadEnv({
+          ...validSource,
+          JWT_REFRESH_SECRET: validSource.JWT_ACCESS_SECRET,
+        }),
+      ).toThrow('JWT_REFRESH_SECRET');
+    });
+
+    it('should not carry env values in the validation error', () => {
+      expect.assertions(2);
+      try {
+        loadEnv({
+          ...validSource,
+          DB_PASSWORD: 'leaked-password',
+          JWT_ACCESS_SECRET: 'leaked-short',
+        });
+      } catch (error) {
+        const printed = inspect(error, { depth: null });
+        expect(printed).toContain('JWT_ACCESS_SECRET');
+        expect(printed).not.toContain('leaked-');
+      }
+    });
+
     it('should strip keys that are not declared', () => {
       const env = loadEnv({ ...validSource, PATH: '/usr/bin' });
 
@@ -61,6 +99,10 @@ describe('env', () => {
         'DB_PASSWORD',
         'DB_PORT',
         'DB_USERNAME',
+        'JWT_ACCESS_SECRET',
+        'JWT_ACCESS_TTL',
+        'JWT_REFRESH_SECRET',
+        'JWT_REFRESH_TTL',
         'MAIL_FROM',
         'MAIL_HOST',
         'MAIL_PORT',
