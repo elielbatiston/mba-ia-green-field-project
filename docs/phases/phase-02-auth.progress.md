@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 8/17 completed
+**SIs:** 9/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -44,9 +44,9 @@
 - **Observations:** (1) the refresh secret is passed as a string on each call, because the per-call `secret` option of `@nestjs/jwt` does not accept a `KeyObject`; (2) the test for `revokeAllForUser` concurrent with `rotate` does not force which of the two takes the user lock first; (3) from the `/simplify` pass: `replaced_by_id` has no index, so each deleted token row makes Postgres scan `refresh_tokens` for the `ON DELETE SET NULL` — relevant to the bulk cleanup of SI-02.14; the Data Model does not list that index
 
 ### SI-02.17 — Asynchronous auth email dispatch
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — listener unit spec with the real `EventEmitterModule`; full suite 112 unit/integration (31 suites) and 12 e2e; tsc clean; lint 0 errors; build ok
+- **Observations:** (1) the failure warning carries the user id and the error code, not the error message, which can quote the recipient address; (2) with `{ async: true }`, `emitAsync` resolves before the handler ends, so tests of later SIs must wait for the email (`waitForMessageTo`); (3) delivery from a published event to Mailpit is not covered by one test here: the listener spec mocks `MailService`, whose delivery is covered by SI-02.2; (4) dispatch is in memory with no retry, so a send in flight is lost if the process stops
 
 ### SI-02.8 — Registration
 - **Status:** pending
