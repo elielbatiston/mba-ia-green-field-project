@@ -1,6 +1,8 @@
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { testEntities } from '../../test/utils/test-entities';
 import appConfig from '../config/app.config';
 import { DatabaseModule } from './database.module';
 
@@ -17,6 +19,7 @@ describe('DatabaseModule (integration)', () => {
           load: [appConfig],
         }),
         DatabaseModule,
+        TypeOrmModule.forFeature(testEntities),
       ],
     }).compile();
     await moduleRef.init();
@@ -32,11 +35,14 @@ describe('DatabaseModule (integration)', () => {
     expect(dataSource.options.database).toBe('streamtube_test');
   });
 
-  it('should create only the migrations table (synchronize is off)', async () => {
+  it('should create only the migrated tables (synchronize is off)', async () => {
     const rows: { table_name: string }[] = await dataSource.query(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`,
     );
+    const entityTables = dataSource.entityMetadatas.map((m) => m.tableName);
 
-    expect(rows.map((r) => r.table_name)).toEqual(['migrations']);
+    expect(rows.map((r) => r.table_name).sort()).toEqual(
+      ['migrations', ...entityTables].sort(),
+    );
   });
 });

@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 3/17 completed
+**SIs:** 4/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -19,9 +19,9 @@
 - **Observations:** (1) `MailModule` is not imported by the app yet — SI-02.17 imports it into `AuthModule`; (2) email subjects and bodies are in English, like the API messages (the plan does not set a language); (3) Jest does not type-check these decorated signatures (an `import type` error only showed in `tsc`); (4) `npm audit` reports 22 vulnerabilities (21 moderate, 1 high), not reviewed
 
 ### SI-02.3 — User entity and users service
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — 19 unit/integration (6 suites); full suite 44 unit/integration and 12 e2e; tsc clean; lint 0 errors; `migration:run` applied to the dev database
+- **Observations:** (1) `UsersService` lookups expect an already normalized email (the plan normalizes in the DTOs); (2) `installExtensions: false` was added next to `uuidExtension: 'pgcrypto'` (`gen_random_uuid()` is built into PostgreSQL 17), so a future extension such as `citext` must be created in a migration; (3) in tests, `repository.insert()` writes the generated id back into the object passed to it
 
 ### SI-02.4 — Channel entity and handle generation
 - **Status:** pending
