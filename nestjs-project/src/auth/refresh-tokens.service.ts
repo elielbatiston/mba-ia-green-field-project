@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import { JsonWebTokenError, JwtService } from '@nestjs/jwt';
+import { JwtService } from '@nestjs/jwt';
 import { DataSource, EntityManager, IsNull, Raw } from 'typeorm';
 import { UsersService } from '../users/users.service';
 import authConfig from './auth.config';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { InvalidRefreshTokenException } from './invalid-refresh-token.exception';
 import jwtConfig from './jwt/jwt.config';
+import { verifyTypedToken } from './jwt/verify-typed-token';
 import { TokenReuseDetectedException } from './token-reuse-detected.exception';
 
 export interface IssuedRefreshToken {
@@ -72,11 +73,7 @@ export class RefreshTokensService {
     userId: string,
   ): Promise<void> {
     await this.usersService.lockById(manager, userId);
-    await manager.update(
-      RefreshToken,
-      { userId, revokedAt: IsNull() },
-      { revokedAt: () => 'now()' },
-    );
+    await this.revokeActive(manager, { userId });
   }
 
   /** Returns null after revoking the family of a reused token. */
@@ -153,12 +150,19 @@ export class RefreshTokensService {
     manager: EntityManager,
     familyId: string,
   ): Promise<null> {
+    await this.revokeActive(manager, { familyId });
+    return null;
+  }
+
+  private async revokeActive(
+    manager: EntityManager,
+    owner: { userId: string } | { familyId: string },
+  ): Promise<void> {
     await manager.update(
       RefreshToken,
-      { familyId, revokedAt: IsNull() },
+      { ...owner, revokedAt: IsNull() },
       { revokedAt: () => 'now()' },
     );
-    return null;
   }
 
   private async create(
@@ -176,7 +180,7 @@ export class RefreshTokensService {
     return { id, token, expiresAt };
   }
 
-  /** The same row always yields the same token. */
+  /** For an unchanged TTL, the same row always yields the same token. */
   private sign({
     id,
     userId,
@@ -200,21 +204,13 @@ export class RefreshTokensService {
     );
   }
 
-  private async verify(token: string): Promise<RefreshTokenPayload> {
-    let payload: RefreshTokenPayload;
-    try {
-      payload = await this.jwtService.verifyAsync<RefreshTokenPayload>(token, {
-        secret: this.jwt.refreshSecret,
-      });
-    } catch (error) {
-      if (error instanceof JsonWebTokenError) {
-        throw new InvalidRefreshTokenException();
-      }
-      throw error;
-    }
-    if (payload.typ !== 'refresh') {
-      throw new InvalidRefreshTokenException();
-    }
-    return payload;
+  private verify(token: string): Promise<RefreshTokenPayload> {
+    return verifyTypedToken<RefreshTokenPayload>(
+      this.jwtService,
+      token,
+      'refresh',
+      () => new InvalidRefreshTokenException(),
+      { secret: this.jwt.refreshSecret },
+    );
   }
 }

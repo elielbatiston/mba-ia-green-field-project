@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { JsonWebTokenError, JwtService } from '@nestjs/jwt';
+import { JwtService } from '@nestjs/jwt';
 import { InvalidAccessTokenException } from './invalid-access-token.exception';
+import { verifyTypedToken } from './verify-typed-token';
 
 export interface AccessTokenPayload {
   sub: string;
@@ -23,20 +24,12 @@ export class AccessTokenService {
     });
   }
 
-  async verify(token: string): Promise<AccessTokenPayload> {
-    let payload: AccessTokenPayload;
-    try {
-      payload = await this.jwtService.verifyAsync<AccessTokenPayload>(token);
-    } catch (error) {
-      // Base class of the expired and not-before errors too.
-      if (error instanceof JsonWebTokenError) {
-        throw InvalidAccessTokenException.rejectedToken();
-      }
-      throw error;
-    }
-    if (payload.typ !== 'access') {
-      throw InvalidAccessTokenException.rejectedToken();
-    }
-    return payload;
+  verify(token: string): Promise<AccessTokenPayload> {
+    return verifyTypedToken<AccessTokenPayload>(
+      this.jwtService,
+      token,
+      'access',
+      () => InvalidAccessTokenException.rejectedToken(),
+    );
   }
 }

@@ -41,7 +41,7 @@
 ### SI-02.7 — Refresh token rotation store
 - **Status:** completed
 - **Tests:** passing — unit, integration and entity specs (the service integration spec repeated 8 times); full suite 108 unit/integration (30 suites) and 12 e2e; tsc clean; lint 0 errors; build ok; no pending schema diff
-- **Observations:** (1) the refresh secret is passed as a string on each call, because the per-call `secret` option of `@nestjs/jwt` does not accept a `KeyObject`; (2) the test for `revokeAllForUser` concurrent with `rotate` does not force which of the two takes the user lock first
+- **Observations:** (1) the refresh secret is passed as a string on each call, because the per-call `secret` option of `@nestjs/jwt` does not accept a `KeyObject`; (2) the test for `revokeAllForUser` concurrent with `rotate` does not force which of the two takes the user lock first; (3) from the `/simplify` pass: `replaced_by_id` has no index, so each deleted token row makes Postgres scan `refresh_tokens` for the `ON DELETE SET NULL` — relevant to the bulk cleanup of SI-02.14; the Data Model does not list that index
 
 ### SI-02.17 — Asynchronous auth email dispatch
 - **Status:** pending
