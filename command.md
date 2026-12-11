@@ -359,4 +359,30 @@ OBS: Mesmo compactando é importante ver o contexto pra ver se continuamos
 
 Durante a execução, ele foi adicionando alguns pontos que ele pegou nas observações do .progress.md. Então, a IA adicionou a observação e ele foi e complementou
 
+# Testando o sistema
 
+Apos a implementação da fase 02 ele testou o sistema mas antes ele pediu para verificar as tabelas do banco de dados com o prompt
+
+```  
+Verifique se o banco de dados tem as tabelas
+```  
+
+```  
+as tabelas tem dados
+```  
+
+```  
+levante o ambiente e rode o nestjs
+```  
+
+```  
+crie um api.http com todos os endpoints de forma logica para que possamos testar o projeto
+```  
+
+```  
+faca uma melhoria no api.http, como access token e refresh token podem ser reusados capturados de response
+```  
+
+```  
+a parte dos tokens opacos tbm
+```  
