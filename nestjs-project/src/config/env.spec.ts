@@ -27,6 +27,9 @@ describe('env', () => {
       expect(env.AUTH_REFRESH_GRACE_TTL).toBe(10);
       expect(env.JWT_ACCESS_TTL).toBe(900);
       expect(env.JWT_REFRESH_TTL).toBe(604800);
+      expect(env.THROTTLE_TTL_MS).toBe(60000);
+      expect(env.THROTTLE_LIMIT).toBe(10);
+      expect(env.THROTTLE_STRICT_LIMIT).toBe(5);
       expect(env.NODE_ENV).toBe('development');
     });
 
@@ -60,6 +63,12 @@ describe('env', () => {
         ).toThrow(key);
       },
     );
+
+    it('should report a non-numeric THROTTLE_LIMIT', () => {
+      expect(() => loadEnv({ ...validSource, THROTTLE_LIMIT: 'abc' })).toThrow(
+        'THROTTLE_LIMIT',
+      );
+    });
 
     it('should report a refresh secret equal to the access secret', () => {
       expect(() =>
@@ -109,6 +118,9 @@ describe('env', () => {
         'MAIL_SECURE',
         'NODE_ENV',
         'PORT',
+        'THROTTLE_LIMIT',
+        'THROTTLE_STRICT_LIMIT',
+        'THROTTLE_TTL_MS',
       ]);
     });
 

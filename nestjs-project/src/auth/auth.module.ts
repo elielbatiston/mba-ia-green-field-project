@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import type { ConfigType } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ActionTokensService } from './action-tokens.service';
 import { AuthController } from './auth.controller';
@@ -16,6 +18,7 @@ import { PasswordResetService } from './password-reset.service';
 import { RefreshTokensService } from './refresh-tokens.service';
 import { RegistrationService } from './registration.service';
 import { SessionService } from './session.service';
+import throttleConfig from './throttle.config';
 import { ChannelsModule } from '../channels/channels.module';
 import appConfig from '../config/app.config';
 import { MailModule } from '../mail/mail.module';
@@ -27,6 +30,18 @@ import { UsersModule } from '../users/users.module';
     ConfigModule.forFeature(authConfig),
     ConfigModule.forFeature(jwtConfig),
     TypeOrmModule.forFeature([UserActionToken, RefreshToken]),
+    // Applied by `AuthThrottlerGuard` on the controller, so only /auth/* counts.
+    ThrottlerModule.forRootAsync({
+      ...throttleConfig.asProvider(),
+      useFactory: ({
+        ttlMs,
+        limit,
+        strictLimit,
+      }: ConfigType<typeof throttleConfig>) => [
+        { name: 'default', ttl: ttlMs, limit },
+        { name: 'strict', ttl: ttlMs, limit: strictLimit },
+      ],
+    }),
     JwtAuthModule,
     MailModule,
     UsersModule,

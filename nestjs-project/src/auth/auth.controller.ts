@@ -16,9 +16,11 @@ import {
   ApiTags,
   getSchemaPath,
 } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
 import { UserResponseDto } from '../users/dto/user-response.dto';
+import { AuthThrottlerGuard } from './auth-throttler.guard';
 import { ConfirmEmailDto } from './dto/confirm-email.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
@@ -38,6 +40,14 @@ import type { Session } from './session.service';
 
 @ApiTags('auth')
 @Controller('auth')
+@UseGuards(AuthThrottlerGuard)
+// `strict` is opted into by the handlers that check credentials or send email.
+@SkipThrottle({ strict: true })
+@ApiResponse({
+  status: 429,
+  description: 'TOO_MANY_REQUESTS, with a `Retry-After` header',
+  schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+})
 export class AuthController {
   constructor(
     private readonly registrationService: RegistrationService,
@@ -92,6 +102,7 @@ export class AuthController {
   }
 
   @Post('resend-confirmation')
+  @SkipThrottle({ strict: false })
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Resend the confirmation email',
@@ -109,6 +120,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @SkipThrottle({ strict: false })
   @HttpCode(HttpStatus.OK)
   // The body carries a token.
   @Header('Cache-Control', 'no-store')
@@ -197,6 +209,7 @@ export class AuthController {
   }
 
   @Post('forgot-password')
+  @SkipThrottle({ strict: false })
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Request a password reset',

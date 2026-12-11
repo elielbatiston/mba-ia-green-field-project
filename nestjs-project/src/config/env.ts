@@ -2,11 +2,17 @@ import { config as loadDotenv } from 'dotenv';
 import * as Joi from 'joi';
 import { AuthEnv, authEnvFragment } from '../auth/auth.env';
 import { JwtEnv, jwtEnvFragment } from '../auth/jwt/jwt.env';
+import { ThrottleEnv, throttleEnvFragment } from '../auth/throttle.env';
 import { DatabaseEnv, databaseEnvFragment } from '../database/database.env';
 import { MailEnv, mailEnvFragment } from '../mail/mail.env';
 import { AppEnv, appEnvFragment } from './app.env';
 
-export type Env = AppEnv & DatabaseEnv & MailEnv & AuthEnv & JwtEnv;
+export type Env = AppEnv &
+  DatabaseEnv &
+  MailEnv &
+  AuthEnv &
+  JwtEnv &
+  ThrottleEnv;
 
 /** Composed schema: add each new namespace fragment here. */
 const envSchema = Joi.object<Env>().keys({
@@ -15,6 +21,7 @@ const envSchema = Joi.object<Env>().keys({
   ...mailEnvFragment,
   ...authEnvFragment,
   ...jwtEnvFragment,
+  ...throttleEnvFragment,
 });
 
 /**

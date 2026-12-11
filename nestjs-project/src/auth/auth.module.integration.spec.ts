@@ -1,4 +1,5 @@
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { getOptionsToken } from '@nestjs/throttler';
 import { compileWithDatabase } from '../../test/utils/compile-with-database';
 import { ActionTokensService } from './action-tokens.service';
 import { AuthController } from './auth.controller';
@@ -37,6 +38,10 @@ describe('AuthModule (integration)', () => {
       PasswordResetService,
     );
     expect(moduleRef.get(AuthController)).toBeInstanceOf(AuthController);
+    expect(moduleRef.get(getOptionsToken(), { strict: false })).toEqual([
+      expect.objectContaining({ name: 'default', ttl: 60000 }),
+      expect.objectContaining({ name: 'strict', ttl: 60000 }),
+    ]);
     await moduleRef.close();
   });
 });

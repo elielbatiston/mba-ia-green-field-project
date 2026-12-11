@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 14/17 completed
+**SIs:** 15/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -74,9 +74,9 @@
 - **Observations:** (1) added beyond the plan, at the user's request: `login` issues the refresh token in a transaction that locks the user row only if the password hash is unchanged (`UsersService.lockById` with the expected `passwordHash`), which closes SI-02.10 observation (2); (2) also beyond the plan: `ActionTokensService.issue` takes a transaction advisory lock per user and type, so its `manager` must belong to a transaction; this closes SI-02.5 observation (2) and SI-02.9 observation (2); (3) `session.service.integration.spec.ts` is new and `session.service.spec.ts` was adapted to the login transaction; (4) the password is hashed inside the reset transaction, as planned, so an unusable token costs no Argon2 run; (5) the 429 `@ApiResponse` comes with SI-02.13
 
 ### SI-02.13 — Rate limiting on auth endpoints
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — module integration and throttling e2e (5); full suite 146 unit/integration (40 suites) and 53 e2e; tsc clean; lint 0 errors; build ok
+- **Observations:** (1) the 429 `@ApiResponse` is declared once on `AuthController`, and `openapi.json` lists it on all 8 `/auth/*` routes; (2) the e2e also covers `forgot-password` and `resend-confirmation`, and `env.spec.ts` covers `THROTTLE_LIMIT=abc` (neither is in the plan's test list); (3) limits are per IP and `trust proxy` is not set, so behind a reverse proxy or a frontend server every client would share one counter (separate task before deploying); (4) counters live in memory, per instance (TD-21)
 
 ### SI-02.14 — Expired token cleanup job
 - **Status:** pending
