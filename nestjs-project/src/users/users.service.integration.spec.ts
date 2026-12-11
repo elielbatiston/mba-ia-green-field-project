@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import { createTestDataSource } from '../../test/utils/create-test-data-source';
 import { rolledBack } from '../../test/utils/rolled-back';
 import { testEntities } from '../../test/utils/test-entities';
+import { ChannelsService } from '../channels/channels.service';
 import { User } from './user.entity';
 import { UsersService } from './users.service';
 
@@ -21,6 +22,7 @@ describe('UsersService (integration)', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         UsersService,
+        { provide: ChannelsService, useValue: {} },
         {
           provide: getRepositoryToken(User),
           useValue: dataSource.getRepository(User),

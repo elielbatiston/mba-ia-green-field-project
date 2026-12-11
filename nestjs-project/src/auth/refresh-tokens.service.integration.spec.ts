@@ -5,6 +5,7 @@ import { DataSource } from 'typeorm';
 import { initTestDataSource } from '../../test/utils/create-test-data-source';
 import { insertUser } from '../../test/utils/insert-user';
 import { leaveGraceWindow } from '../../test/utils/leave-grace-window';
+import { ChannelsService } from '../channels/channels.service';
 import { User } from '../users/user.entity';
 import { UsersService } from '../users/users.service';
 import authConfig from './auth.config';
@@ -54,6 +55,7 @@ describe('RefreshTokensService (integration)', () => {
       providers: [
         RefreshTokensService,
         UsersService,
+        { provide: ChannelsService, useValue: {} },
         { provide: DataSource, useValue: dataSource },
         {
           provide: getRepositoryToken(User),

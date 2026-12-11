@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, IsNull, Repository } from 'typeorm';
+import { InvalidAccessTokenException } from '../auth/jwt/invalid-access-token.exception';
+import { ChannelsService } from '../channels/channels.service';
+import { UserResponseDto } from './dto/user-response.dto';
 import { User } from './user.entity';
 
 /**
@@ -11,6 +14,7 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+    private readonly channelsService: ChannelsService,
   ) {}
 
   create(
@@ -23,6 +27,22 @@ export class UsersService {
 
   findById(id: string): Promise<User | null> {
     return this.usersRepository.findOneBy({ id });
+  }
+
+  /** The profile of the user an access token was issued to. */
+  async getProfile(userId: string): Promise<UserResponseDto> {
+    const [user, channel] = await Promise.all([
+      this.findById(userId),
+      this.channelsService.findByUserId(userId),
+    ]);
+    if (!user) {
+      throw InvalidAccessTokenException.rejectedToken();
+    }
+    // Registration creates both together: this is corrupted data, not a 401.
+    if (!channel) {
+      throw new Error(`User ${userId} has no channel`);
+    }
+    return UserResponseDto.from(user, channel);
   }
 
   findByEmail(email: string): Promise<User | null> {

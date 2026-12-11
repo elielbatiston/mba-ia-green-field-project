@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 12/17 completed
+**SIs:** 13/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -64,9 +64,9 @@
 - **Observations:** (1) the cookie helper is the injectable `RefreshCookie`, with a small unit spec (`refresh-cookie.spec.ts`) beyond the plan's test list, because `Secure` in production is not reachable from e2e; (2) for SI-02.12: a login that verified the old password while a reset commits can still insert a session after `revokeAllForUser`, since `login` takes no user lock; (3) a rejected refresh leaves the cookie in place (the plan asks for no clearing); (4) context7 shows `httpAdapter.setCookie`, which the installed NestJS 11 does not have, so `res.cookie` was used as planned; (5) the 429 `@ApiResponse` comes with SI-02.13; (6) SI-02.12 should use `PASSWORD_MIN_LENGTH`/`PASSWORD_MAX_LENGTH` from `auth.constants.ts` and `leaveGraceWindow` lives in `test/utils/`
 
 ### SI-02.11 — Current user endpoint
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — tests of this SI; full suite 134 unit/integration (37 suites) and 39 e2e; tsc clean; lint 0 errors; build ok
+- **Observations:** (1) `getProfile` returns `UserResponseDto`; a missing user is 401, while a user without a channel (impossible unless data is corrupted) is a 500; (2) `refresh-tokens.service.integration.spec.ts` also needed a `ChannelsService` provider (not in the plan's test list); (3) `openapi.json` has a larger diff than the new route because the schemas changed order
 
 ### SI-02.12 — Password recovery
 - **Status:** pending

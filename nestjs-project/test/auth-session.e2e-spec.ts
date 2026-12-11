@@ -1,12 +1,13 @@
 import { INestApplication } from '@nestjs/common';
-import request, { Response } from 'supertest';
+import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource, IsNull } from 'typeorm';
 import { RefreshToken } from '../src/auth/entities/refresh-token.entity';
-import { User } from '../src/users/user.entity';
+import { confirmUser } from './utils/confirm-user';
 import { createE2eApp } from './utils/create-e2e-app';
 import { cleanDatabase } from './utils/db-cleanup';
 import { leaveGraceWindow } from './utils/leave-grace-window';
+import { cookieOf, setCookie } from './utils/response-cookie';
 
 describe('Sessions (e2e)', () => {
   let app: INestApplication<App>;
@@ -19,24 +20,12 @@ describe('Sessions (e2e)', () => {
 
   const register = () => post('register').send({ email, password }).expect(201);
 
-  const confirm = () =>
-    app
-      .get(DataSource)
-      .getRepository(User)
-      .update({ email }, { emailConfirmedAt: new Date() });
+  const confirm = () => confirmUser(app, email);
 
   const login = (body: object = { email, password }) =>
     post('login').send(body);
 
   const refresh = (cookie: string) => post('refresh').set('Cookie', cookie);
-
-  const setCookie = (res: Response): string => {
-    const [header] = res.get('Set-Cookie') ?? [];
-    return header;
-  };
-
-  /** The `name=value` pair a browser would send back. */
-  const cookieOf = (res: Response): string => setCookie(res).split(';')[0];
 
   const activeTokens = () =>
     app
