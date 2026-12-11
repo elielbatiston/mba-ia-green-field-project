@@ -45,6 +45,10 @@ export class RefreshTokensService {
     private readonly auth: ConfigType<typeof authConfig>,
   ) {}
 
+  /**
+   * To open a session, `manager` must belong to a transaction that holds the
+   * user lock, or a concurrent revocation can miss the new token.
+   */
   async issue(
     manager: EntityManager,
     userId: string,

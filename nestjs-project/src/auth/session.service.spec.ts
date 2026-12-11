@@ -13,7 +13,10 @@ describe('SessionService', () => {
   let service: SessionService;
 
   const manager = {};
-  const usersService = { findByEmailWithPassword: jest.fn() };
+  const usersService = {
+    findByEmailWithPassword: jest.fn(),
+    lockById: jest.fn(),
+  };
   const passwordHasher = { verify: jest.fn(), verifyDummy: jest.fn() };
   const accessTokenService = { sign: jest.fn() };
   const refreshTokensService = { issue: jest.fn() };
@@ -31,7 +34,13 @@ describe('SessionService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         SessionService,
-        { provide: DataSource, useValue: { manager } },
+        {
+          provide: DataSource,
+          useValue: {
+            transaction: (work: (m: typeof manager) => Promise<unknown>) =>
+              work(manager),
+          },
+        },
         { provide: UsersService, useValue: usersService },
         { provide: PasswordHasherService, useValue: passwordHasher },
         { provide: AccessTokenService, useValue: accessTokenService },
@@ -78,14 +87,29 @@ describe('SessionService', () => {
     expect(refreshTokensService.issue).not.toHaveBeenCalled();
   });
 
+  it('should reject a login whose password changed after it was verified', async () => {
+    usersService.findByEmailWithPassword.mockResolvedValue(user);
+    passwordHasher.verify.mockResolvedValue(true);
+    usersService.lockById.mockResolvedValue(null);
+
+    await expect(service.login(email, password)).rejects.toThrow(
+      InvalidCredentialsException,
+    );
+    expect(refreshTokensService.issue).not.toHaveBeenCalled();
+  });
+
   it('should open a session in a new token family', async () => {
     usersService.findByEmailWithPassword.mockResolvedValue(user);
+    usersService.lockById.mockResolvedValue(user);
     passwordHasher.verify.mockResolvedValue(true);
     refreshTokensService.issue.mockResolvedValue({ token: 'refresh' });
     accessTokenService.sign.mockResolvedValue('access');
 
     const session = await service.login(email, password);
 
+    expect(usersService.lockById).toHaveBeenCalledWith(manager, user.id, {
+      passwordHash: user.passwordHash,
+    });
     // No family id is passed, so `issue` starts one.
     expect(refreshTokensService.issue).toHaveBeenCalledWith(manager, user.id);
     expect(session).toEqual({

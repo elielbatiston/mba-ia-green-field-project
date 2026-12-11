@@ -20,14 +20,17 @@ import type { Request, Response } from 'express';
 import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
 import { UserResponseDto } from '../users/dto/user-response.dto';
 import { ConfirmEmailDto } from './dto/confirm-email.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResendConfirmationDto } from './dto/resend-confirmation.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { TokenResponseDto } from './dto/token-response.dto';
 import { EmailConfirmationService } from './email-confirmation.service';
 import type { AuthenticatedUser } from './jwt/authenticated-user';
 import { CurrentUser } from './jwt/current-user.decorator';
 import { JwtAuthGuard } from './jwt/jwt-auth.guard';
+import { PasswordResetService } from './password-reset.service';
 import { RefreshCookie } from './refresh-cookie';
 import { RegistrationService } from './registration.service';
 import { SessionService } from './session.service';
@@ -41,6 +44,7 @@ export class AuthController {
     private readonly emailConfirmationService: EmailConfirmationService,
     private readonly sessionService: SessionService,
     private readonly refreshCookie: RefreshCookie,
+    private readonly passwordResetService: PasswordResetService,
   ) {}
 
   @Post('register')
@@ -190,6 +194,40 @@ export class AuthController {
   ): Promise<void> {
     await this.sessionService.logout(user.id);
     this.refreshCookie.clear(res);
+  }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Request a password reset',
+    description:
+      'Emails a reset link, invalidating earlier ones, if the account exists. The response is the same in every case.',
+  })
+  @ApiResponse({ status: 204, description: 'Request accepted' })
+  @ApiResponse({
+    status: 400,
+    description: 'VALIDATION_ERROR',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  forgotPassword(@Body() dto: ForgotPasswordDto): Promise<void> {
+    return this.passwordResetService.requestReset(dto.email);
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Set a new password',
+    description:
+      'Uses the single-use token received by email. Ends every session and confirms the email address.',
+  })
+  @ApiResponse({ status: 204, description: 'Password changed' })
+  @ApiResponse({
+    status: 400,
+    description: 'VALIDATION_ERROR or INVALID_OR_EXPIRED_TOKEN',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+    return this.passwordResetService.reset(dto.token, dto.password);
   }
 
   /** The refresh token travels only in the cookie, never in the body. */

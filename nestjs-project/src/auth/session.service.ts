@@ -42,10 +42,7 @@ export class SessionService {
     if (!user.emailConfirmedAt) {
       throw new EmailNotConfirmedException();
     }
-    const { token } = await this.refreshTokensService.issue(
-      this.dataSource.manager,
-      user.id,
-    );
+    const token = await this.issueRefreshToken(user.id, user.passwordHash);
     return this.open(user.id, token);
   }
 
@@ -62,6 +59,26 @@ export class SessionService {
     await this.dataSource.transaction((manager) =>
       this.refreshTokensService.revokeAllForUser(manager, userId),
     );
+  }
+
+  /**
+   * A password reset may commit after the password was verified. Issuing under
+   * the user lock means it either rejects this login or revokes its session.
+   */
+  private issueRefreshToken(
+    userId: string,
+    passwordHash: string,
+  ): Promise<string> {
+    return this.dataSource.transaction(async (manager) => {
+      const user = await this.usersService.lockById(manager, userId, {
+        passwordHash,
+      });
+      if (!user) {
+        throw new InvalidCredentialsException();
+      }
+      const { token } = await this.refreshTokensService.issue(manager, userId);
+      return token;
+    });
   }
 
   private async open(userId: string, refreshToken: string): Promise<Session> {

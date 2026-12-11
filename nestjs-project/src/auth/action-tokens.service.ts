@@ -24,12 +24,21 @@ export class ActionTokensService {
     };
   }
 
-  /** Replaces the user's unused tokens of this type and returns the raw one. */
+  /**
+   * Replaces the user's unused tokens of this type and returns the raw one.
+   * `manager` must belong to a transaction: the lock that stops concurrent calls
+   * from leaving two usable tokens lasts until it ends.
+   */
   async issue(
     manager: EntityManager,
     userId: string,
     type: UserActionTokenType,
   ): Promise<string> {
+    // Advisory: locking the user row here could deadlock with a password reset.
+    await manager.query(
+      'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+      [`action-token:${userId}:${type}`],
+    );
     await manager.delete(UserActionToken, { userId, type, usedAt: IsNull() });
 
     const rawToken = randomBytes(ACTION_TOKEN_BYTES).toString('hex');

@@ -1,7 +1,9 @@
 import { Test } from '@nestjs/testing';
 import { createHash } from 'node:crypto';
-import { DataSource } from 'typeorm';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { DataSource, EntityManager } from 'typeorm';
 import { initTestDataSource } from '../../test/utils/create-test-data-source';
+import { expireActionTokens } from '../../test/utils/expire-action-tokens';
 import { insertUser } from '../../test/utils/insert-user';
 import { ActionTokensService } from './action-tokens.service';
 import authConfig from './auth.config';
@@ -113,9 +115,7 @@ describe('ActionTokensService (integration)', () => {
 
   it('should not consume an expired token', async () => {
     const rawToken = await issue();
-    await dataSource.query(
-      `UPDATE user_action_tokens SET expires_at = now() - interval '1 second'`,
-    );
+    await expireActionTokens(dataSource);
 
     await expect(consume(rawToken)).resolves.toBeNull();
   });
@@ -125,6 +125,22 @@ describe('ActionTokensService (integration)', () => {
 
     await expect(consume(rawToken, PASSWORD_RESET)).resolves.toBeNull();
     await expect(consume(rawToken)).resolves.toBe(userId);
+  });
+
+  it('should leave one usable token after two concurrent issues', async () => {
+    const issueIn = (manager: EntityManager) =>
+      service.issue(manager, userId, EMAIL_CONFIRMATION);
+    let second!: Promise<string>;
+
+    await dataSource.transaction(async (manager) => {
+      await issueIn(manager);
+      // Starts while the first token is still uncommitted.
+      second = dataSource.transaction(issueIn);
+      await sleep(200);
+    });
+
+    await expect(consume(await second)).resolves.toBe(userId);
+    await expect(storedTokens()).resolves.toHaveLength(1);
   });
 
   it('should let exactly one of two concurrent consumes win', async () => {

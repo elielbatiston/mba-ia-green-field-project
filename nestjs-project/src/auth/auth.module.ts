@@ -12,6 +12,7 @@ import { JwtAuthModule } from './jwt/jwt-auth.module';
 import jwtConfig from './jwt/jwt.config';
 import { RefreshCookie } from './refresh-cookie';
 import { PasswordHasherService } from './password-hasher.service';
+import { PasswordResetService } from './password-reset.service';
 import { RefreshTokensService } from './refresh-tokens.service';
 import { RegistrationService } from './registration.service';
 import { SessionService } from './session.service';
@@ -40,6 +41,7 @@ import { UsersModule } from '../users/users.module';
     RegistrationService,
     EmailConfirmationService,
     SessionService,
+    PasswordResetService,
     RefreshCookie,
   ],
 })

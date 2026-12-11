@@ -1,7 +1,7 @@
 # Phase 02 — Account Registration, Login and Session Management — Progress
 
 **Status:** in_progress
-**SIs:** 13/17 completed
+**SIs:** 14/17 completed
 
 ### SI-02.1 — Error contract and global HTTP setup
 - **Status:** completed
@@ -69,9 +69,9 @@
 - **Observations:** (1) `getProfile` returns `UserResponseDto`; a missing user is 401, while a user without a channel (impossible unless data is corrupted) is a 500; (2) `refresh-tokens.service.integration.spec.ts` also needed a `ChannelsService` provider (not in the plan's test list); (3) `openapi.json` has a larger diff than the new route because the schemas changed order
 
 ### SI-02.12 — Password recovery
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** passing — unit, integration and e2e of this SI; full suite 145 unit/integration (40 suites) and 48 e2e; tsc clean; lint 0 errors; build ok; both concurrency tests fail without their fix
+- **Observations:** (1) added beyond the plan, at the user's request: `login` issues the refresh token in a transaction that locks the user row only if the password hash is unchanged (`UsersService.lockById` with the expected `passwordHash`), which closes SI-02.10 observation (2); (2) also beyond the plan: `ActionTokensService.issue` takes a transaction advisory lock per user and type, so its `manager` must belong to a transaction; this closes SI-02.5 observation (2) and SI-02.9 observation (2); (3) `session.service.integration.spec.ts` is new and `session.service.spec.ts` was adapted to the login transaction; (4) the password is hashed inside the reset transaction, as planned, so an unusable token costs no Argon2 run; (5) the 429 `@ApiResponse` comes with SI-02.13
 
 ### SI-02.13 — Rate limiting on auth endpoints
 - **Status:** pending

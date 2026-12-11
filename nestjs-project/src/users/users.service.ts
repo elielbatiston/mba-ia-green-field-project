@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, IsNull, Repository } from 'typeorm';
+import { EntityManager, FindOptionsWhere, IsNull, Repository } from 'typeorm';
 import { InvalidAccessTokenException } from '../auth/jwt/invalid-access-token.exception';
 import { ChannelsService } from '../channels/channels.service';
 import { UserResponseDto } from './dto/user-response.dto';
@@ -76,10 +76,18 @@ export class UsersService {
     await this.repositoryFor(manager).update({ id: userId }, { passwordHash });
   }
 
-  /** Locks the user row until the caller's transaction ends. */
-  lockById(manager: EntityManager, userId: string): Promise<User | null> {
+  /**
+   * Locks the user row until the caller's transaction ends. Returns null if the
+   * row does not match `expected`, also when a concurrent transaction changes it
+   * while this one waits.
+   */
+  lockById(
+    manager: EntityManager,
+    userId: string,
+    expected?: Pick<FindOptionsWhere<User>, 'passwordHash'>,
+  ): Promise<User | null> {
     return manager.findOne(User, {
-      where: { id: userId },
+      where: { ...expected, id: userId },
       lock: { mode: 'pessimistic_write' },
     });
   }
