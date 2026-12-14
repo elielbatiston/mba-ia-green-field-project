@@ -43,3 +43,12 @@ design-system-ai-implementable.md
 
 [Design Tokens](https://www.designtokens.org/): Padrões de mercado
 [Material Design](https://m3.material.io/): Design System da google
+
+## Criando o projeto
+
+A criação do projeto ele resolveu fazer usando o comando do next mesmo e renomeou o AGENTS.md para CLAUDE.md.
+
+```
+npm create-next-app
+```
+
