@@ -386,3 +386,47 @@ faca uma melhoria no api.http, como access token e refresh token podem ser reusa
 ```  
 a parte dos tokens opacos tbm
 ```  
+
+# Pós testes
+
+```
+/research fizemos a implementacao da fase 02, a IA decidiu a logica de suffix do canal, com os caracteres permitidos a partir do prefixo do email e ainda do prefixo nao se tirar nada, gera um aleatorio, quero documentar esta decisao tecnica
+```
+
+```
+/plan-phase a fase 02 está concluída, mas temos que fazer algumas correções e melhorias:
+
+- 11 erros de tipagem do typescript
+- o channel está acoplado ao módulo de users, ele deve ter um módulo separado com sua camada de serviço independente
+- o channel deve ser criado no serviço de channel e o serviço de user chamado este serviço para consolidar a criação do usuário e do canal, mas as retentativas de criar o canal pode consultar antes se o canal a ser criado já existe, assim, evitando forçar um erro, se mesmo assim na criação der erro pelo unicidade do nickname, aí assim fazemos as retentativas.
+- não temos teste para rodar as migrações, crie um teste para isto
+- O endpoint confirm-email é um POST, mas o link do e-mail abre via GET no browser. O token precisa ser enviado no body, não na query string.
+- os templates do mail não estão sendo copiados para a dist, eles precisam ter o comportamento de watch como dos arquivos typescript tradicionais
+```
+
+Isso modifitou o phase-02-auth e deixou alguns SI como false e ele teve que fazer a implementação da fase 02 novamente
+
+```
+/implement-phase fase 02
+```
+
+Existe o modulo continuo que faz todas os SI e depois roda o /simplify
+
+Apos a implantação ele viu um problema que a IA fez de não injetar o repositorio e mais outras coisas então ele fez o prompt
+
+```
+/plan-phase fase 02 já feita, temos mais uma correção. aconteceu um erro de implementacao o SI 2.15, porque o ChannelsModule não tem controle sobre o canal. Ele deve criar o canal, ter acesso ao repositorio, ter controle como o nickname. o UsersModule apenas usa o channelService. reajuste o SI2.15 para podermos reimplementa-la, mas verifique com cuidado as mudancas nos testes correlacionados para nao quebrar a implementacao.
+```
+OBS: Usou o Sonnet com reforço alto
+
+
+```
+Ainda neste SI 2.15, temos o manager sendo recebido pelo createChannel, ele não recebe EntityManager, tem controle total, revise isto novamente.
+```
+
+```
+usando o @../docs/phases/phase-02-auth.md, pegue a parte do final verification e execute o necessario para garantir que tudo esta funcionando
+```
+
+Após tudo isso, ele finalizou criando a sessão 10-melhorias-na-fundacao-ia onde ele pediu pontos de melhoria no claude.md 
+
