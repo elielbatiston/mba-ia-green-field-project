@@ -52,3 +52,21 @@ A criação do projeto ele resolveu fazer usando o comando do next mesmo e renom
 npm create-next-app
 ```
 
+## Iniciando a implementação
+
+```
+quero puxar os tokens de design do figma para o globals.css, o link do figma é este https://www.figma.com/design/02fSFvFOPB2bI5sJr5KAce/FC-Tube?node-id=0-1&p=f&m=dev
+```
+OBS: Modelo Opus com mais esforço
+
+No caso dele, o resultado final nao colocou o thema light e pegou apenas o dark. Então ele colocou o seguinte prompt
+
+```
+mas lá no figma eu tenho os temas light e dark, porque você fez esta implementacao sem considerar outros temas.
+```
+
+por isso temos a skill /figma:figma-implement-deign: orienta como usar as tools calss de forma correta 
+
+use_figma = serve para debug, escrever, consultar e deveria ter sido utilizada
+
+

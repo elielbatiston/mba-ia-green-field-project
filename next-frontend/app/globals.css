@@ -1,22 +1,343 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens from the Figma file "FC Tube".
+ * Names follow the variables' web code syntax in Figma, so `var(--…)`
+ * references copied from Dev Mode resolve as they are.
+ */
+
+/*
+ * Figma collection "Primitives". `static` keeps every token in the output,
+ * including the ones no utility class uses yet.
+ */
+@theme static {
+  /* These palettes use Figma's own 100–1000 scale, so Tailwind's defaults go. */
+  --color-red-*: initial;
+  --color-blue-*: initial;
+  --color-neutral-*: initial;
+
+  --color-red-100: #ffd5d5;
+  --color-red-200: #ffaaaa;
+  --color-red-300: #ff8080;
+  --color-red-400: #ff5555;
+  --color-red-500: #ff2a2a;
+  --color-red-600: #ff0000;
+  --color-red-700: #d90000;
+  --color-red-800: #b30000;
+  --color-red-900: #8c0000;
+  --color-red-1000: #660000;
+  --color-red-alpha-10: #ff00001a;
+  --color-red-alpha-50: #ff000080;
+
+  --color-almost-black-100: #d4d4d4;
+  --color-almost-black-300: #a9a9a9;
+  --color-almost-black-500: #7e7e7e;
+  --color-almost-black-600: #686868;
+  --color-almost-black-700: #535353;
+  --color-almost-black-800: #3d3d3d;
+  --color-almost-black-900: #282828;
+  --color-almost-black-1000: #0f0f0f;
+  --color-almost-black-alpha-10: #2828281a;
+  --color-almost-black-alpha-50: #28282880;
+
+  --color-neutral-100: #ffffff;
+  --color-neutral-200: #e3e3e3;
+  --color-neutral-300: #c6c6c6;
+  --color-neutral-400: #aaaaaa;
+  --color-neutral-500: #8e8e8e;
+  --color-neutral-600: #717171;
+  --color-neutral-700: #555555;
+  --color-neutral-900: #1c1c1c;
+  --color-neutral-1000: #000000;
+  --color-neutral-alpha-5: #0000000d;
+  --color-neutral-alpha-10: #0000001a;
+  --color-neutral-alpha-50: #00000080;
+
+  --color-blue-100: #dcebff;
+  --color-blue-200: #b4d7ff;
+  --color-blue-300: #8cc3ff;
+  --color-blue-400: #6eb4ff;
+  --color-blue-500: #3ea6ff;
+  --color-blue-600: #2a8eea;
+  --color-blue-700: #1976d2;
+  --color-blue-800: #0f5faf;
+  --color-blue-900: #0a4b8c;
+  --color-blue-1000: #053264;
+  --color-blue-alpha-10: #3ea6ff1a;
+  --color-blue-alpha-50: #3ea6ff80;
+
+  --color-error-100: #fb3748;
+  --color-error-200: #d00416;
+  --color-error-alpha-10: #fb37481a;
+
+  --color-warning-100: #ffdb43;
+  --color-warning-dark: #b45309;
+  --color-warning-alpha-10: #ffdb431a;
+
+  --color-success-100: #84ebb4;
+  --color-success-200: #1fc16b;
+  --color-success-dark: #15803d;
+  --color-success-alpha-10: #1fc16b1a;
+
+  --spacing-0-5: 0.125rem;
+  --spacing-1: 0.25rem;
+  --spacing-1-5: 0.375rem;
+  --spacing-2: 0.5rem;
+  --spacing-2-5: 0.625rem;
+  --spacing-3: 0.75rem;
+  --spacing-3-5: 0.875rem;
+  --spacing-4: 1rem;
+  --spacing-5: 1.25rem;
+  --spacing-6: 1.5rem;
+  --spacing-7: 1.75rem;
+  --spacing-8: 2rem;
+  --spacing-9: 2.25rem;
+  --spacing-10: 2.5rem;
+  --spacing-11: 2.75rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+  --spacing-20: 5rem;
+
+  --radius-none: 0;
+  --radius-0-5: 0.125rem;
+  --radius-1: 0.25rem;
+  --radius-1-5: 0.375rem;
+  --radius-2: 0.5rem;
+  --radius-3: 0.75rem;
+  --radius-4: 1rem;
+  --radius-5: 0.3125rem;
+  --radius-6: 0.375rem;
+  --radius-full: 999px;
+
+  --text-12: 0.75rem;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-18: 1.125rem;
+  --text-20: 1.25rem;
+  --text-24: 1.5rem;
+  --text-30: 1.875rem;
+  --text-32: 2rem;
+
+  --leading-16: 1rem;
+  --leading-18: 1.125rem;
+  --leading-20: 1.25rem;
+  --leading-24: 1.5rem;
+  --leading-28: 1.75rem;
+  --leading-32: 2rem;
+  --leading-36: 2.25rem;
+  --leading-40: 2.5rem;
+
+  --font-weight-400: 400;
+  --font-weight-500: 500;
+  --font-weight-600: 600;
+  --font-weight-700: 700;
+
+  /* Figma effect styles */
+  --shadow-card: 0 10px 15px 0 #0000001a, 0 4px 6px 0 #0000001a;
+  --shadow-drawer-left: -4px 0 24px 0 #00000080;
+  --shadow-button-focus: 0 4px 35.7px 33px #00000040;
+  --shadow-showcase-card: 0 3px 50px 0 #00000012;
+  --shadow-focus-ring: 0 0 0 3px #1a76d280;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /*
+   * Shadow primitives. Kept out of @theme: there, the --shadow-* namespace
+   * would turn each of these lengths into a broken box-shadow utility.
+   */
+  --shadow-y-xs: 1px;
+  --shadow-y-sm: 1px;
+  --shadow-y-md: 4px;
+  --shadow-y-lg: 10px;
+  --shadow-y-xl: 20px;
+  --shadow-blur-xs: 2px;
+  --shadow-blur-sm: 3px;
+  --shadow-blur-md: 6px;
+  --shadow-blur-lg: 15px;
+  --shadow-blur-xl: 25px;
+  --shadow-spread-xs: 0px;
+  --shadow-spread-sm: 0px;
+  --shadow-spread-md: -1px;
+  --shadow-spread-lg: -3px;
+  --shadow-spread-xl: -5px;
+
+  /* Figma collection "Theme", mode "Light" */
+  --background: var(--color-neutral-100);
+  --foreground: var(--color-almost-black-1000);
+  --card: var(--color-neutral-100);
+  --card-foreground: var(--color-almost-black-1000);
+  --popover: var(--color-neutral-100);
+  --popover-foreground: var(--color-almost-black-1000);
+  --primary: var(--color-almost-black-1000);
+  --primary-foreground: var(--color-neutral-100);
+  --secondary: var(--color-neutral-200);
+  --secondary-foreground: var(--color-almost-black-1000);
+  --muted: var(--color-neutral-200);
+  --muted-foreground: var(--color-almost-black-700);
+  --accent: var(--color-neutral-200);
+  --accent-foreground: var(--color-almost-black-1000);
+  --destructive: var(--color-error-100);
+  --destructive-foreground: var(--color-neutral-100);
+  --destructive-text: var(--color-error-200);
+  --success: var(--color-success-200);
+  --success-foreground: var(--color-neutral-100);
+  --success-text: var(--color-success-dark);
+  --warning: var(--color-warning-100);
+  --warning-foreground: var(--color-almost-black-1000);
+  --warning-text: var(--color-warning-dark);
+  --border: var(--color-neutral-300);
+  --input: var(--color-almost-black-500);
+  --input-background: var(--color-neutral-200);
+  --ring: var(--color-blue-700);
+  --link: var(--color-blue-700);
+  --overlay: var(--color-neutral-alpha-50);
+  --progress-track: var(--color-neutral-200);
+  --sidebar: var(--color-neutral-100);
+  --sidebar-foreground: var(--color-almost-black-1000);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--color-neutral-200);
+  --sidebar-accent-foreground: var(--color-almost-black-1000);
+  --sidebar-border: var(--color-neutral-200);
+  --sidebar-ring: var(--color-blue-700);
+  --chart-1: var(--color-red-600);
+  --chart-2: var(--color-red-700);
+  --chart-3: var(--color-red-800);
+  --chart-4: var(--color-red-900);
+  --chart-5: var(--color-red-1000);
+}
+
+/* Figma collection "Theme", mode "Dark": only the tokens that differ from Light */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: var(--color-almost-black-1000);
+    --foreground: var(--color-neutral-100);
+    --card: var(--color-almost-black-900);
+    --card-foreground: var(--color-neutral-100);
+    --popover: var(--color-almost-black-900);
+    --popover-foreground: var(--color-neutral-100);
+    --primary: var(--color-neutral-100);
+    --primary-foreground: var(--color-almost-black-1000);
+    --secondary: var(--color-almost-black-900);
+    --secondary-foreground: var(--color-neutral-100);
+    --muted: var(--color-almost-black-800);
+    --muted-foreground: var(--color-neutral-400);
+    --accent: var(--color-almost-black-800);
+    --accent-foreground: var(--color-neutral-100);
+    --destructive-text: var(--color-error-100);
+    --success: var(--color-success-100);
+    --success-foreground: var(--color-almost-black-1000);
+    --success-text: var(--color-success-100);
+    --warning-text: var(--color-warning-100);
+    --border: var(--color-almost-black-800);
+    --input: var(--color-almost-black-800);
+    --input-background: var(--color-almost-black-1000);
+    --ring: var(--color-blue-500);
+    --link: var(--color-blue-500);
+    --progress-track: var(--color-neutral-100);
+    --sidebar: var(--color-almost-black-900);
+    --sidebar-foreground: var(--color-neutral-100);
+    --sidebar-accent: var(--color-almost-black-800);
+    --sidebar-accent-foreground: var(--color-neutral-100);
+    --sidebar-border: var(--color-almost-black-800);
+    --sidebar-ring: var(--color-blue-500);
+    --chart-1: var(--color-red-200);
+    --chart-2: var(--color-red-400);
+    --chart-3: var(--color-red-500);
+    --chart-4: var(--color-red-600);
+    --chart-5: var(--color-red-700);
+  }
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Theme colors as utilities: bg-background, text-muted-foreground, … */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-text: var(--destructive-text);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-text: var(--warning-text);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-ring: var(--ring);
+  --color-link: var(--link);
+  --color-overlay: var(--overlay);
+  --color-progress-track: var(--progress-track);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Figma text styles: text-display, text-h1, text-body-md, … */
+  --text-display: var(--text-30);
+  --text-display--line-height: var(--leading-36);
+  --text-display--font-weight: var(--font-weight-700);
+  --text-h1: var(--text-24);
+  --text-h1--line-height: var(--leading-32);
+  --text-h1--font-weight: var(--font-weight-700);
+  --text-h2: var(--text-20);
+  --text-h2--line-height: var(--leading-28);
+  --text-h2--font-weight: var(--font-weight-600);
+  --text-h3: var(--text-18);
+  --text-h3--line-height: var(--leading-28);
+  --text-h3--font-weight: var(--font-weight-600);
+  --text-body-lg: var(--text-16);
+  --text-body-lg--line-height: var(--leading-24);
+  --text-body-lg--font-weight: var(--font-weight-400);
+  --text-body-md: var(--text-14);
+  --text-body-md--line-height: var(--leading-20);
+  --text-body-md--font-weight: var(--font-weight-400);
+  --text-label-2xl: var(--text-32);
+  --text-label-2xl--line-height: var(--leading-40);
+  --text-label-2xl--font-weight: var(--font-weight-400);
+  --text-label-xl: var(--text-24);
+  --text-label-xl--line-height: var(--leading-32);
+  --text-label-xl--font-weight: var(--font-weight-400);
+  --text-label-lg: var(--text-16);
+  --text-label-lg--line-height: var(--leading-24);
+  --text-label-lg--font-weight: var(--font-weight-500);
+  --text-label-md: var(--text-14);
+  --text-label-md--line-height: var(--leading-20);
+  --text-label-md--font-weight: var(--font-weight-500);
+  --text-caption: var(--text-12);
+  --text-caption--line-height: var(--leading-18);
+  --text-caption--font-weight: var(--font-weight-400);
+  --text-helper: var(--text-12);
+  --text-helper--line-height: var(--leading-16);
+  --text-helper--font-weight: var(--font-weight-400);
+  --text-overlay: var(--text-16);
+  --text-overlay--line-height: var(--leading-20);
+  --text-overlay--font-weight: var(--font-weight-400);
 }
 
 body {
