@@ -35,3 +35,11 @@ Ele criou o design no UX Pilot e depois usando o plugin no figma, ele importou o
 ## Plugins no Figma
 
 UX Pilot: AI UI Generator, Design System & ...
+
+## Leitura complementar
+
+design-system-pillars.md
+design-system-ai-implementable.md
+
+[Design Tokens](https://www.designtokens.org/): Padrões de mercado
+[Material Design](https://m3.material.io/): Design System da google
