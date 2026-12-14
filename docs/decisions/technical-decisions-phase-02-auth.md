@@ -3,7 +3,7 @@ scope_type: phase
 related_phases: [2]
 status: decided
 date: 2026-04-07
-scope_description: "Backend foundation for account lifecycle: password hashing, JWT auth, refresh-token rotation and transport, email-confirmation/reset tokens, transactional email, request validation, error contract, rate limiting, channel-handle generation, token cleanup, and CommonJS-compatible library versions."
+scope_description: "Backend foundation for account lifecycle: password hashing, JWT auth, refresh-token rotation and transport, email-confirmation/reset tokens, transactional email, request validation, error contract, rate limiting, channel-handle generation, token cleanup, CommonJS-compatible library versions, and OpenAPI documentation."
 ---
 
 # Technical Decisions — Phase 02: Cadastro, Login e Gerenciamento de Conta
@@ -13,7 +13,7 @@ _Subprojects in scope:_
 - `nestjs-project/` — backend that delivers all account-lifecycle endpoints (register, confirm, login, refresh, logout, password reset) plus transactional email, request validation, error filter, throttling, and channel-handle generation.
 - `next-frontend/` — Frontend deferred: registration, login, confirmation and password-recovery screens (`Telas de cadastro, login, confirmação de conta e recuperação de senha`) will be addressed in a future phase when `next-frontend/` is initialized. No Frontend-scope TD here; the Cross-layer TDs (TD-07, TD-11, TD-15, TD-23) already fix the contract those screens will consume.
 
-> TD-01 – TD-10 come from the research round of 2026-04-07. TD-11 – TD-25 were decided on 2026-12-10 during `/plan-phase` validation for Phase 02. TD-26 – TD-27 were adopted with the approval of `docs/phases/phase-02-auth.md` the same day.
+> TD-01 – TD-10 come from the research round of 2026-04-07. TD-11 – TD-25 were decided on 2026-12-10 during `/plan-phase` validation for Phase 02. TD-26 – TD-27 were adopted with the approval of `docs/phases/phase-02-auth.md` the same day. TD-28 and TD-29 were decided on 2026-12-11, during implementation; TD-29 supersedes TD-13.
 
 ---
 
@@ -102,6 +102,7 @@ _Subprojects in scope:_
 
 **Revisions:**
 - 2026-12-10 — Reuse of an already-rotated token revokes only that token's family, not every token of the user, and there is no grace period; concurrent refreshes are serialized by a row lock. Rationale: settled during Phase 02 planning; see TD-13.
+- 2026-12-11 — A 10-second grace period applies after all. Rationale: see TD-29, which supersedes TD-13.
 
 ---
 
@@ -370,6 +371,9 @@ _Subprojects in scope:_
 ---
 
 ## TD-13: Refresh Reuse Scope and Concurrency
+<!-- status: superseded-by: phase-02-auth/TD-29 -->
+
+_Superseded by TD-29 on 2026-12-11._
 
 **Scope:** Backend
 
@@ -508,6 +512,9 @@ _Subprojects in scope:_
 **Recommendation:** **Option A** — keeps the database consistent without coupling it to SMTP, and the resend endpoint covers the failed send.
 
 **Decision:** A — one transaction for user, channel and token; send after commit; SMTP failure logged without the token.
+
+**Revisions:**
+- 2026-12-11 — The email is sent by an `@nestjs/event-emitter@^3.1.0` listener that receives an event published after commit, instead of a `try/catch` in the service; the response no longer waits for SMTP. Rationale: `.claude/rules/nestjs-services.md` forbids swallowing errors in the request lifecycle and allows it in event handlers.
 
 ---
 
@@ -773,6 +780,60 @@ _Subprojects in scope:_
 
 ---
 
+## TD-28: API Documentation (OpenAPI)
+
+**Scope:** Cross-layer
+
+**Capability:** Transversal — covers: all HTTP endpoints of the phase
+
+**Context:** `.claude/rules/nestjs-controllers.md` and `nestjs-dtos.md` require `@nestjs/swagger` annotations and an exported `openapi.json` as the contract for the frontend, but the Phase 02 plan didn't include them. The rules don't say whether the running API serves the documentation.
+
+**Options:**
+
+### Option A: Serve `/docs` outside production
+- Swagger UI at `/docs` and JSON at `/docs-json` when `NODE_ENV` isn't `production`, plus the exported file.
+- **Pros:** Easy to explore the API in development; the API map isn't published in production.
+- **Cons:** Behaviour differs by environment.
+
+### Option B: Serve `/docs` in every environment
+- **Pros:** Same behaviour everywhere.
+- **Cons:** Publishes every route and schema.
+
+### Option C: Exported file only
+- **Pros:** No documentation routes in the app.
+- **Cons:** No interactive exploration in development.
+
+**Recommendation:** **Option A** — keeps exploration in development without exposing the API map in production.
+
+**Decision:** A — chosen on 2026-12-11. The export goes to `nestjs-project/openapi.json`; `@nestjs/swagger` is pinned to `^11.4.8` for the reason given in TD-26.
+
+---
+
+## TD-29: Refresh Reuse Grace Window
+
+**Scope:** Backend
+
+**Capability:** Login e controle de sessão do usuário
+
+**Context:** TD-13 chose no grace window, but `.claude/rules/auth-jwt.md` requires one, so that a client request that races a rotation doesn't end the session. Supersedes TD-13. Revocation scope stays the same: one family.
+
+**Options:**
+
+### Option A: No grace window (TD-13)
+- **Pros:** Any repeat is detected at once.
+- **Cons:** Racing tabs or retries end the session.
+
+### Option B: Grace window that returns the successor token
+- For 10 s after a rotation, the previous token gets the token issued by that rotation, without creating a row or revoking anything. It is not tolerated if the successor was already rotated (reuse) or if the family was revoked (401).
+- **Pros:** Racing tabs and retries keep working. No raw token is stored, because the successor's JWT is signed again from its row.
+- **Cons:** Someone holding a stolen token inside the window gets the successor without being detected until the next rotation.
+
+**Recommendation:** **Option A** — unchanged from TD-13.
+
+**Decision:** B — 10 seconds (`AUTH_REFRESH_GRACE_TTL`), chosen on 2026-12-11.
+
+---
+
 ## Decisions Summary
 
 | ID | Scope | Decision | Recommendation | Choice |
@@ -789,7 +850,7 @@ _Subprojects in scope:_
 | TD-10 | Backend | Nickname Generation from Email Prefix | `[a-z0-9_]` allowlist + random fallback | A (`[a-z0-9_]` + `user_<random>` fallback) |
 | TD-11 | Cross-layer | Token Transport | Body + HttpOnly cookie | A (access in body; refresh in HttpOnly cookie, `Path=/auth`, `SameSite=Strict`) |
 | TD-12 | Backend | Token Lifetimes | 15 min / 7 days | A (15 min / 7 days) |
-| TD-13 | Backend | Refresh Reuse Scope and Concurrency | Revoke family, no grace | A (Revoke family, no grace) |
+| TD-13 | Backend | Refresh Reuse Scope and Concurrency | Revoke family, no grace | Superseded by TD-29 |
 | TD-14 | Backend | Logout Scope | Current session only | B (All user sessions) |
 | TD-15 | Cross-layer | Email Link Target | Frontend URL | A (Frontend URL via `APP_FRONTEND_URL`) |
 | TD-16 | Backend | Login With Unconfirmed Email and Resend | Block + resend endpoint | A (403 `EMAIL_NOT_CONFIRMED` + `POST /auth/resend-confirmation`) |
@@ -804,3 +865,5 @@ _Subprojects in scope:_
 | TD-25 | Backend | Protected Profile Endpoint | `GET /users/me` | A (`GET /users/me`) |
 | TD-26 | Backend | CommonJS-Compatible Library Majors | Pin last CommonJS majors | A (`@nestjs/jwt@^11`, `@nestjs/schedule@^6`, `nodemailer@^9`) |
 | TD-27 | Backend | Separate JWT Signing Secrets | Two secrets | A (`JWT_ACCESS_SECRET` ≠ `JWT_REFRESH_SECRET`) |
+| TD-28 | Cross-layer | API Documentation (OpenAPI) | `/docs` outside production | A (Swagger UI outside production + exported `openapi.json`) |
+| TD-29 | Backend | Refresh Reuse Grace Window | No grace window | B (10 s grace; returns the successor token) |

@@ -10,6 +10,10 @@ export function buildTypeOrmOptions(
     type: 'postgres',
     ...config,
     synchronize: false,
+    // Generated migrations then use the built-in gen_random_uuid(), so there is
+    // no extension to install on connect.
+    uuidExtension: 'pgcrypto',
+    installExtensions: false,
     migrations,
     migrationsTransactionMode: 'all',
   };

@@ -13,6 +13,7 @@ docker compose ps   # all services must show status "running"
 Then verify each infrastructure service is actually ready to accept connections — not just running:
 
 - **PostgreSQL:** `docker compose exec db pg_isready -U streamtube` — expect `accepting connections`
+- **Mailpit:** `curl http://localhost:8025/api/v1/info` — expect 200 and a JSON with its version
 
 Only start the NestJS dev server (`npm run start:dev`) when the user **explicitly** asks to run the application — never as part of "start the environment".
 
@@ -34,7 +35,7 @@ docker compose exec nestjs-api npm run start:dev
 Services:
 - `nestjs-api` — NestJS API, port `3000`
 - `db` — PostgreSQL 17, port `5432`, databases `streamtube` (dev) and `streamtube_test` (tests), user/password `streamtube` (from `.env`)
-- `mailpit` — SMTP capture, SMTP port `1025`, web UI `8025`
+- `mailpit` — SMTP capture (nothing is delivered), SMTP port `1025`, web UI at `http://localhost:8025`
 
 First-time setup (after cloning): `cp .env.example .env`. The `streamtube_test` database is created by `docker/postgres/init/01-create-test-database.sql`, which only runs on an **empty** Postgres volume — on an existing environment run `docker compose down -v` once (this wipes the dev database).
 
@@ -58,6 +59,37 @@ docker compose logs db
 docker compose down
 ```
 
+### Manual auth smoke sequence
+
+Needs the dev server running (only when the user asks for it). Run on the host, in order; change `EMAIL` to repeat it.
+
+```bash
+EMAIL=smoke@example.com
+
+# 1. Register (expect 201)
+curl -i http://localhost:3000/auth/register -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"smoke-password\"}"
+
+# 2. Read the confirmation token from the email in Mailpit (also visible at http://localhost:8025).
+#    The email is sent after the response, so retry for up to 10 s.
+for i in $(seq 20); do
+  TOKEN=$(curl -s "http://localhost:8025/view/latest.txt?query=to:$EMAIL" | grep -o 'token=[0-9a-f]\{64\}' | head -n 1 | cut -d= -f2)
+  [ -n "$TOKEN" ] && break
+  sleep 0.5
+done
+
+# 3. Confirm the email (expect 204)
+curl -i http://localhost:3000/auth/confirm-email -H 'Content-Type: application/json' \
+  -d "{\"token\":\"$TOKEN\"}"
+
+# 4. Log in and keep the access token (empty means the login failed)
+ACCESS_TOKEN=$(curl -s http://localhost:3000/auth/login -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"smoke-password\"}" | grep -o '"accessToken":"[^"]*' | cut -d'"' -f4)
+
+# 5. Fetch the authenticated user (expect 200 with the user and their channel)
+curl -i http://localhost:3000/users/me -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
 ## Commands
 
 **Strict rule:** every `npm`, `npx`, `node`, `tsc`, and test command runs **inside the container**, never on the host. Running on the host causes env-var divergence (`DB_HOST` resolves to `localhost` instead of the Compose service), uses a different Node version, and produces results that do not reflect what runs in CI/prod.
@@ -77,6 +109,8 @@ npm run test:e2e                         # End-to-end tests (always with --runIn
 npx tsc --noEmit                         # Type-check (required before declaring a task done)
 npm run lint                             # ESLint with auto-fix
 npm run format                           # Prettier formatting
+
+npm run openapi:export                   # Build and rewrite openapi.json
 ```
 
 ### Host-only commands (Docker / connectivity probes)
@@ -113,11 +147,17 @@ Choose the suffix by what the test really does, not by where the code under test
 
 | Suffix                  | Purpose                                                              | DB / external I/O | Location                     |
 |-------------------------|----------------------------------------------------------------------|-------------------|------------------------------|
-| `*.spec.ts`             | **Unit** — pure logic, all collaborators mocked                      | Forbidden         | Next to the source file      |
-| `*.integration-spec.ts` | **Integration** — exercises real DB, real repositories, real modules | Required          | Next to the source file      |
+| `*.spec.ts`             | **Unit** — pure logic, all collaborators mocked (any `*.spec.ts` without `.integration`)                      | Forbidden         | Next to the source file      |
+| `*.integration.spec.ts` | **Integration** — exercises real DB, real repositories, real modules | Required          | Next to the source file      |
 | `*.e2e-spec.ts`         | **End-to-end** — full HTTP cycle via `supertest`                     | Required          | `nestjs-project/test/`       |
 
-A test that constructs a `TypeOrmModule.forRoot`, opens a connection, or hits the `db` service **must** be `*.integration-spec.ts`, never `*.spec.ts`. A test that boots the full Nest application and makes HTTP calls **must** be `*.e2e-spec.ts`.
+A test that constructs a `TypeOrmModule.forRoot`, opens a connection, or hits the `db` service **must** be `*.integration.spec.ts`, never a plain `*.spec.ts`. A test that boots the full Nest application and makes HTTP calls **must** be `*.e2e-spec.ts`.
+
+Shared helpers live in `test/utils/` — check there before writing one. E2E suites use:
+
+- `create-e2e-app.ts` — `createE2eApp()` boots the app with the same global setup as production (see "HTTP Setup and API Docs").
+- `db-cleanup.ts` — `cleanDatabase(app)` empties every table of the app, for the `beforeEach`. Add new tables to it.
+- `mailpit.ts` — reads and clears the Mailpit inbox (helpers listed in the testing guide).
 
 Conventions for **how to write** each kind of test (mocking patterns, AAA structure, override strategies for global guards, etc.) live in `.claude/rules/nestjs-testing.md` and load when you edit a test file.
 
@@ -126,7 +166,8 @@ Conventions for **how to write** each kind of test (mocking patterns, AAA struct
 These settings are required in `package.json` (jest config) and `test/jest-e2e.json` for the project's tests to work correctly:
 
 - `setupFiles: ["<rootDir>/../test/setup-env.ts"]` (unit/integration) and `["<rootDir>/setup-env.ts"]` (e2e) — `test/setup-env.ts` pre-populates `process.env` from `.env.test` first and then `.env` (dotenv never overrides), so every Jest run uses `DB_DATABASE=streamtube_test` while `DB_HOST` and the credentials come from `.env`. `getEnv()` then validates that merged environment. Without the setup file, tests would hit the dev database or fail env validation.
-- `testRegex: '.*\\.(spec|integration-spec)\\.ts$'` — covers both unit (`*.spec.ts`) and integration (`*.integration-spec.ts`) suffixes.
+- `test/jest-e2e.json` also runs `test/swagger-transformer.js` (the Swagger CLI plugin of `nest build`) as a ts-jest AST transformer.
+- `testRegex: '.*\\.spec\\.ts$'` — covers both unit (`*.spec.ts`) and integration (`*.integration.spec.ts`) suffixes.
 
 Do not add new test-file suffixes; if a new test type is needed, update the regex deliberately.
 
@@ -142,13 +183,23 @@ Do not add new test-file suffixes; if a new test type is needed, update the rege
 
 - **Only `src/config/env.ts` reads `process.env`** (enforced by ESLint `no-restricted-properties`). It validates the environment once (Joi, composed from per-module fragments) and exposes it through `getEnv()` — a typed, frozen, memoized object that also loads `.env` without overriding variables already set.
 - **Consumers** inject the namespace: `@Inject(x.KEY) config: ConfigType<typeof x>`. CLI scripts (`data-source.ts`, `run-seeds.ts`) call the namespace factory directly (`databaseConfig()`, `appConfig()`).
-- **Naming:** prefix = namespace (`DB_*`, later `MAIL_*`, `JWT_*`); only `NODE_ENV` and `PORT` are unprefixed.
+- **Naming:** prefix = namespace; only `NODE_ENV` and `PORT` are unprefixed.
+- **Namespaces:**
+
+  | Namespace | Variables | Files | Holds |
+  |-----------|-----------|-------|-------|
+  | `app` | `NODE_ENV`, `PORT`, `APP_FRONTEND_URL` | `src/config/` | environment, port, base URL of the links sent by email |
+  | `database` | `DB_*` | `src/database/` | PostgreSQL connection |
+  | `mail` | `MAIL_*` | `src/mail/` | SMTP transport and sender |
+  | `auth` | `AUTH_*` | `src/auth/` | email token lifetimes, refresh grace window |
+  | `jwt` | `JWT_*` | `src/auth/jwt/` | access and refresh secrets and lifetimes |
+  | `throttle` | `THROTTLE_*` | `src/auth/` | rate limits per IP on `/auth/*` |
 - **Adding a namespace:**
   1. create `<module>/<name>.env.ts` (Joi fragment + type);
   2. add the fragment to the composed schema (and the `Env` type) in `src/config/env.ts`;
   3. create `<module>/<name>.config.ts` with `registerAs` mapping from `getEnv()` (no defaults or parsing there);
-  4. add `ConfigModule.forFeature(<name>Config)` to the owning module and a block to `.env.example`.
-- `.env.example` is the commented index of every variable, grouped by namespace. Compose takes the `db` credentials (`POSTGRES_*`) from `DB_USERNAME`/`DB_PASSWORD`/`DB_DATABASE` in `.env`, so `.env` must exist before `docker compose up`. `.env.test` is an overlay with only `NODE_ENV=test` and `DB_DATABASE=streamtube_test`.
+  4. add `ConfigModule.forFeature(<name>Config)` to the owning module, a block to `.env.example` and a row to the table above.
+- `.env.example` is the commented index of every variable, grouped by namespace. Compose takes the `db` credentials (`POSTGRES_*`) from `DB_USERNAME`/`DB_PASSWORD`/`DB_DATABASE` in `.env`, so `.env` must exist before `docker compose up`. `.env.test` is an overlay with `NODE_ENV=test`, `DB_DATABASE=streamtube_test` and high `THROTTLE_LIMIT` and `THROTTLE_STRICT_LIMIT` values so test suites aren't throttled.
 
 ## Environment File Conventions
 
@@ -181,6 +232,12 @@ NestJS with standard module structure. Source lives in `src/`, compiled output i
 - **Decorators:** `emitDecoratorMetadata` + `experimentalDecorators` enabled — required for NestJS DI
 - **Prettier:** single quotes, trailing commas everywhere
 - **ESLint:** `no-explicit-any` allowed; `no-floating-promises` and `no-unsafe-argument` are warnings
+
+## HTTP Setup and API Docs
+
+- `configureApp` (`src/app.setup.ts`) is the **only** place for global HTTP setup (cookie parser, validation pipe, exception filters, Swagger). `main.ts` and the e2e tests both call it; anything set up elsewhere is missing from the tests.
+- Outside production, Swagger UI is served at `http://localhost:3000/docs` and the document at `/docs-json`.
+- `openapi.json` is the committed copy of that document. After changing a route or a DTO, run `npm run openapi:export`.
 
 ## REST Conventions
 

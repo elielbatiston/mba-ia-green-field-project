@@ -1,0 +1,224 @@
+### StreamTube API
+# Extensão: REST Client (humao.rest-client). Execute os requests de cima para baixo.
+#
+# - Os tokens que chegam por e-mail precisam ser colados à mão (seções 2 e 6).
+# - O cookie `refresh_token` é guardado e reenviado pela própria extensão.
+# - Limite por minuto: 5 requests em login, forgot-password e resend-confirmation;
+#   10 nos demais /auth. Acima disso a API responde 429 com o header Retry-After.
+# - Para repetir o fluxo do zero, troque o @email (senão o registro responde 409).
+# - Swagger UI: http://localhost:3000/docs   Mailpit: http://localhost:8025
+
+@baseUrl = http://localhost:3000
+@mailUrl = http://localhost:8025
+@email = maria@example.com
+@password = senha-segura-123
+@newPassword = outra-senha-456
+
+
+########################################
+# 0. A API está de pé?
+########################################
+
+### Raiz -> 200
+GET {{baseUrl}}/
+
+### Health check (API + banco) -> 200
+GET {{baseUrl}}/health
+
+### Documento OpenAPI -> 200 (indisponível em produção)
+GET {{baseUrl}}/docs-json
+
+
+########################################
+# 1. Registro
+########################################
+
+### Criar conta (cria também o canal) -> 201
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### E-mail já cadastrado -> 409 EMAIL_ALREADY_EXISTS
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Dados inválidos -> 400 VALIDATION_ERROR
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "nao-e-um-email",
+  "password": "123"
+}
+
+### Login antes de confirmar o e-mail -> 403 EMAIL_NOT_CONFIRMED
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+
+########################################
+# 2. Confirmação de e-mail
+########################################
+
+### Reenviar a confirmação (invalida o link anterior) -> 204
+POST {{baseUrl}}/auth/resend-confirmation
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### Mailpit: buscar os e-mails enviados (o primeiro é o mais recente)
+# @name confirmationMails
+GET {{mailUrl}}/api/v1/search?query=to:{{email}}
+
+### Mailpit: abrir o mais recente e copiar o valor de `token=` do campo Text
+GET {{mailUrl}}/api/v1/message/{{confirmationMails.response.body.$.messages[0].ID}}
+
+### >>> Cole o token de confirmação aqui (64 caracteres)
+@confirmationToken = cole_o_token_aqui
+
+### Confirmar o e-mail -> 204
+POST {{baseUrl}}/auth/confirm-email
+Content-Type: application/json
+
+{
+  "token": "{{confirmationToken}}"
+}
+
+### Reusar o mesmo token -> 400 INVALID_OR_EXPIRED_TOKEN
+POST {{baseUrl}}/auth/confirm-email
+Content-Type: application/json
+
+{
+  "token": "{{confirmationToken}}"
+}
+
+
+########################################
+# 3. Sessão
+########################################
+
+### Senha errada -> 401 INVALID_CREDENTIALS
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "senha-errada"
+}
+
+### Login -> 200 (accessToken no corpo, refresh_token no cookie)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Usuário atual e seu canal -> 200
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Sem token -> 401 INVALID_ACCESS_TOKEN
+GET {{baseUrl}}/users/me
+
+### Renovar a sessão (usa o cookie e o troca por um novo) -> 200
+# @name refresh
+POST {{baseUrl}}/auth/refresh
+
+### Usuário atual com o token renovado -> 200
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{refresh.response.body.$.accessToken}}
+
+
+########################################
+# 4. Reuso de refresh token
+########################################
+
+### Reenviar o cookie ANTIGO, o do login -> 401 TOKEN_REUSE_DETECTED
+# Espere mais de 10 s depois do refresh acima (tolerância da rotação).
+# @no-cookie-jar
+POST {{baseUrl}}/auth/refresh
+Cookie: {{login.response.headers.set-cookie}}
+
+### O cookie atual também deixa de valer -> 401
+POST {{baseUrl}}/auth/refresh
+
+
+########################################
+# 5. Logout
+########################################
+
+### Encerrar todas as sessões -> 204 (o access token segue válido até expirar, 15 min)
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{refresh.response.body.$.accessToken}}
+
+### Refresh depois do logout -> 401 INVALID_REFRESH_TOKEN
+POST {{baseUrl}}/auth/refresh
+
+
+########################################
+# 6. Recuperação de senha
+########################################
+
+### Pedir a redefinição -> 204 (mesma resposta se o e-mail não existir)
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### Mailpit: buscar os e-mails enviados
+# @name resetMails
+GET {{mailUrl}}/api/v1/search?query=to:{{email}}
+
+### Mailpit: abrir o mais recente e copiar o valor de `token=` do campo Text
+GET {{mailUrl}}/api/v1/message/{{resetMails.response.body.$.messages[0].ID}}
+
+### >>> Cole o token de redefinição aqui (64 caracteres)
+@resetToken = cole_o_token_aqui
+
+### Definir a nova senha -> 204
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "token": "{{resetToken}}",
+  "password": "{{newPassword}}"
+}
+
+### Login com a senha antiga -> 401 INVALID_CREDENTIALS
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Login com a senha nova -> 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{newPassword}}"
+}

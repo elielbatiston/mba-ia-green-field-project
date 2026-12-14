@@ -19,14 +19,14 @@ src/
     users.service.spec.ts              # Unit test
     users.service.integration.spec.ts  # Integration test
     users.module.ts
-    users.module.spec.ts               # Module compilation test
+    users.module.integration.spec.ts   # Module compilation test (needs DB)
     user.entity.ts
     user.entity.integration.spec.ts    # Entity integration test
   auth/
     auth.service.ts
     auth.service.spec.ts               # Unit test
     auth.module.ts
-    auth.module.spec.ts                # Module compilation test
+    auth.module.integration.spec.ts    # Module compilation test (needs DB)
 test/
   users.e2e-spec.ts                    # E2E tests for /users
   auth.e2e-spec.ts                     # E2E tests for /auth

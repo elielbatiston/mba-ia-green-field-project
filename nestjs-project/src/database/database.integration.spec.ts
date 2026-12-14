@@ -1,24 +1,13 @@
-import { ConfigModule } from '@nestjs/config';
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
-import appConfig from '../config/app.config';
-import { DatabaseModule } from './database.module';
+import { compileWithDatabase } from '../../test/utils/compile-with-database';
 
 describe('DatabaseModule (integration)', () => {
   let moduleRef: TestingModule;
   let dataSource: DataSource;
 
   beforeAll(async () => {
-    moduleRef = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({
-          isGlobal: true,
-          ignoreEnvFile: true,
-          load: [appConfig],
-        }),
-        DatabaseModule,
-      ],
-    }).compile();
+    moduleRef = await compileWithDatabase();
     await moduleRef.init();
     dataSource = moduleRef.get(DataSource);
   });
@@ -32,11 +21,14 @@ describe('DatabaseModule (integration)', () => {
     expect(dataSource.options.database).toBe('streamtube_test');
   });
 
-  it('should create only the migrations table (synchronize is off)', async () => {
+  it('should create only the migrated tables (synchronize is off)', async () => {
     const rows: { table_name: string }[] = await dataSource.query(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`,
     );
+    const entityTables = dataSource.entityMetadatas.map((m) => m.tableName);
 
-    expect(rows.map((r) => r.table_name)).toEqual(['migrations']);
+    expect(rows.map((r) => r.table_name).sort()).toEqual(
+      ['migrations', ...entityTables].sort(),
+    );
   });
 });

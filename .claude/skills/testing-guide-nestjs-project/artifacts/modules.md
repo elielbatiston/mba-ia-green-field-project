@@ -12,7 +12,8 @@
 
 | Scenario | Layer | Why |
 |---|---|---|
-| Module with configured imports (TypeORM, JWT, Bull, Throttler, etc.) | **Unit** (compilation test) | DI wiring errors are runtime-only; TypeScript cannot catch missing imports |
+| Module with configured imports and no database connection (JWT, Mailer, etc.) | **Unit** (compilation test) | DI wiring errors are runtime-only; TypeScript cannot catch missing imports |
+| Module that needs a database connection (`TypeOrmModule.forFeature()`) | **Integration** (compilation test) | Same goal, but it connects to the real database |
 | Simple module with only local providers and no configured imports | **Skip** | If the module only registers plain services/controllers, DI errors will surface in other tests |
 
 **Critical:** Module compilation tests are NOT wiring tests. They verify that the DI container can resolve all dependencies — a real runtime concern that TypeScript's type system cannot check.
@@ -35,10 +36,10 @@ describe('UsersModule', () => {
 });
 ```
 
-**For modules with database dependencies** (TypeORM):
+**For modules with database dependencies** (TypeORM): the test opens a real connection, so the file is `*.integration.spec.ts`, never a plain `*.spec.ts`.
 
 ```typescript
-// users.module.spec.ts
+// users.module.integration.spec.ts
 // Imports: buildTypeOrmOptions from 'src/database/typeorm-options', databaseConfig from 'src/config/database.config'
 import { Test } from '@nestjs/testing';
 import { UsersModule } from './users.module';

@@ -1,7 +1,7 @@
 ---
 paths:
   - 'nestjs-project/**/*.spec.ts'
-  - 'nestjs-project/**/*.integration-spec.ts'
+  - 'nestjs-project/**/*.integration.spec.ts'
   - 'nestjs-project/**/*.e2e-spec.ts'
   - 'nestjs-project/test/**'
 description: 'Testing conventions for NestJS unit, integration, and e2e tests'
@@ -9,16 +9,17 @@ description: 'Testing conventions for NestJS unit, integration, and e2e tests'
 
 # Testing Rules
 
-> Suffix selection (`*.spec.ts` vs `*.integration-spec.ts` vs `*.e2e-spec.ts`) and test file location are pre-creation decisions covered in `nestjs-project/CLAUDE.md` → "Test Type Selection". The rules below assume you are already inside a test file of the correct kind.
+> Suffix selection (`*.spec.ts` vs `*.integration.spec.ts` vs `*.e2e-spec.ts`) and test file location are pre-creation decisions covered in `nestjs-project/CLAUDE.md` → "Test Type Selection". The rules below assume you are already inside a test file of the correct kind.
 
 ## Unit Tests (`*.spec.ts`)
 
 - Use `Test.createTestingModule()` from `@nestjs/testing` to set up the test module
-- Mock every external dependency (repositories via `getRepositoryToken`, services via `useValue`, etc.)
+- Mock collaborators (repositories via `getRepositoryToken`, other services via `useValue`) and external I/O
+- Keep **configured libraries real**, with test config (e.g. `JwtModule`/`JwtService`, `argon2`): mocking them hides configuration mistakes such as a wrong secret or expiry
 - Follow the naming pattern: `describe('ClassName')` with descriptive `it('should ...')` blocks
-- A unit test that needs to "mock the database" by creating a real DataSource is not a unit test — convert it to `*.integration-spec.ts`
+- A unit test that needs to "mock the database" by creating a real DataSource is not a unit test — convert it to `*.integration.spec.ts`
 
-## Integration Tests (`*.integration-spec.ts`)
+## Integration Tests (`*.integration.spec.ts`)
 
 - Use `Test.createTestingModule()` from `@nestjs/testing` to set up the test module
 - Use a real database — connect to the Docker `db` service (env vars from `.env` are available inside the container)
@@ -30,17 +31,20 @@ description: 'Testing conventions for NestJS unit, integration, and e2e tests'
 - Test complete request/response cycles including status codes, response shape, and error cases
 - Test authentication and authorization flows (valid token, invalid token, missing token)
 - Use a real test database — do not mock the database layer in e2e tests
-- **Reproduce `main.ts` global config manually:** `Test.createTestingModule()` does not execute `main.ts`. Global pipes, filters, and interceptors must be applied explicitly in `beforeAll`: `app.useGlobalPipes(new ValidationPipe({ whitelist: true }))`
+- **Build the app with `createE2eApp()`** (`test/utils/create-e2e-app.ts`): `Test.createTestingModule()` does not execute `main.ts`, so global pipes, filters and middleware live in `configureApp` (`src/app.setup.ts`), shared by `main.ts` and the tests. A suite that needs its own testing module (e.g. extra test-only controllers) calls `configureApp(app)` itself. Never repeat that setup by hand
 
 ## Modules with `forRootAsync` + `ConfigType`
 
-When the module under test (or any of its imports) registers something with `MyModule.forRootAsync({ inject: [someConfig.KEY], useFactory: ... })`, the test module must include a **global** ConfigModule:
+A module registered with `forRootAsync` / `registerAsync` must bring its namespace with `...someConfig.asProvider()` (which imports `ConfigModule.forFeature(someConfig)`):
 
 ```typescript
-ConfigModule.forRoot({ isGlobal: true, load: [someConfig] })
+JwtModule.registerAsync({
+  ...jwtConfig.asProvider(),
+  useFactory: (config: ConfigType<typeof jwtConfig>) => ({ ... }),
+});
 ```
 
-`forRootAsync`'s factory context does not inherit non-global providers, so omitting `isGlobal: true` (or trying to add `imports: [ConfigModule]` inside `forRootAsync`) leads to "Nest can't resolve dependencies of the (?)" errors that are easy to misdiagnose.
+`inject: [someConfig.KEY]` alone fails with "Nest can't resolve dependencies of the (?)", because the factory does not see a `forFeature` registered by the parent module. In the test module, load globally only what `AppModule` loads globally (e.g. `ConfigModule.forRoot({ isGlobal: true, load: [appConfig] })`). Loading the module's own namespace globally would hide that failure.
 
 ## Overriding Global Guards / Filters Registered with `useClass`
 
