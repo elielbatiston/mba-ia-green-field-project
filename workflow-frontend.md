@@ -176,3 +176,9 @@ a mudança precisa ser feitas em variaveis nos primitivos e também no tema ligh
 ```
 /figma-audit-tokens
 ```
+
+## Implementando os botões
+
+```
+/figma:figma-design-to-code https://www.figma.com/design/02fSFvFOPB2bI5sJr5KAce/FC-Tube?node-id=101-126&m=dev use tudo já existente no globals.css que já está sincronizado com o figma para implementar o button que está em button.tsx
+```
