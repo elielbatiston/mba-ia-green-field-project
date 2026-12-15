@@ -71,4 +71,39 @@ use_figma = serve para debug, escrever, consultar e deveria ter sido utilizada
 
 Foi gerado a branch feature/get-tokens-without-skills com a demonstração de como fica fazendo sem skills.
 
+## Auditoria de tokens
 
+Skill: figma-audit-tokens
+
+```
+/figma-audit-tokens https://www.figma.com/design/02fSFvFOPB2bI5sJr5KAce/FC-Tube?node-id=87-8725&p=f&m=dev
+```
+
+Após a criação do figma-audit.json ele executou a skill figma-apply-tokens-tailwind-v4. 
+OBS: Se o projeto tiver outra versão ou usar outro framework, basta solicitar para a IA fazer os ajustres necessários de acordo com o framework utilizado.
+
+```
+/figma-apply-tokens-tailwind-v4
+```
+
+OBS: Essa skill pra funcionar precisa de codigo python
+
+Apos a execução da skill ele rodou o seguinte prompt
+
+```
+destes styles que não corresponderam, eu quero criar variaveis usando os prefixos do tailwind em que já é gerado classes para usarmos diretamente nas páginas.
+```
+
+Após ele rodou o figma audit novamente
+
+```
+/figma-audit-tokens
+```
+
+A ideia pos execução é que no figma-audit, o items fique vazio e o figma_styles sempre tenha.
+
+Mesmo a IA falando que não precisava rodar o figma apply, ele rodou
+
+```
+/figma-apply-tokens-tailwind-v4
+```
