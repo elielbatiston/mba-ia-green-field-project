@@ -79,6 +79,7 @@
   --color-ring: var(--ring);
   --color-link: var(--link);
   --color-overlay: var(--overlay);
+  --color-progress-track: var(--progress-track);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-mono);
   --color-red-100: #ffd5d5;
