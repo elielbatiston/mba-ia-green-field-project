@@ -37,9 +37,11 @@ _Subprojects in scope:_
 - **Pros:** OWASP-recommended algorithm for new projects (2025+). Memory-hard — GPU/ASIC attacks are orders of magnitude more expensive. Three tunable parameters (memory, time, parallelism). Modern security standard.
 - **Cons:** Requires native compilation (uses C bindings — may need build tools in Docker). Slightly more complex configuration (memory/time/parallelism params). Less NestJS-specific documentation compared to bcrypt.
 
-**Recommendation:** **Argon2id** — For a greenfield project in 2026, Argon2id is the OWASP-recommended choice. The native build dependency is a one-time Docker setup cost. The project has no legacy constraints favoring bcrypt. OWASP minimum: 19MiB memory, 2 iterations.
+**Recommendation:** **Option B (Argon2id)** — For a greenfield project in 2026, Argon2id is the OWASP-recommended choice. The native build dependency is a one-time Docker setup cost. The project has no legacy constraints favoring bcrypt. OWASP minimum: 19MiB memory, 2 iterations.
 
 **Decision:** B (Argon2id)
+
+**Libraries:** argon2
 
 ---
 
@@ -65,9 +67,9 @@ _Subprojects in scope:_
 
 **Recommendation:** **Option A (@nestjs/passport)** — The project plan includes only email/password auth for now, but the plugin architecture costs little and future phases may add social login. Aligns with official NestJS docs, making onboarding and maintenance easier.
 
-**Decision:** B (Custom guards with @nestjs/jwt only)
+**Decision:** B (Custom guards with @nestjs/jwt only) — diverged from the Recommendation during implementation: custom guards were preferred over `@nestjs/passport` to keep the dependency surface smaller; social login is not on the near-term roadmap, so the plugin-architecture benefit did not justify the extra abstraction layer.
 
-**Note:** Decision deliberately diverged from the Recommendation during implementation — custom guards were preferred over `@nestjs/passport` to keep the dependency surface smaller; social login is not on the near-term roadmap, so the plugin-architecture benefit did not justify the extra abstraction layer.
+**Libraries:** @nestjs/jwt
 
 ---
 
@@ -161,6 +163,8 @@ _Subprojects in scope:_
 
 **Decision:** A (@nestjs-modules/mailer)
 
+**Libraries:** @nestjs-modules/mailer, nodemailer, handlebars
+
 ---
 
 ## TD-06: Request Validation Library
@@ -186,6 +190,8 @@ _Subprojects in scope:_
 **Recommendation:** **Option A (class-validator + class-transformer)** — This is a backend-only project (no shared schemas with frontend), so Zod's single-source-of-truth advantage is less impactful. class-validator is the documented NestJS approach, and the project already uses decorators extensively (TypeORM entities, NestJS DI). Fewer integration surprises with NestJS 11.
 
 **Decision:** A (class-validator + class-transformer)
+
+**Libraries:** class-validator, class-transformer
 
 ---
 
@@ -247,6 +253,8 @@ _Subprojects in scope:_
 
 **Decision:** A (@nestjs/throttler)
 
+**Libraries:** @nestjs/throttler
+
 **Revisions:**
 - 2026-12-10 — `ThrottlerGuard` is applied with `@UseGuards` on `AuthController` instead of being registered as `APP_GUARD`. Rationale: an `APP_GUARD` provider is global no matter which module declares it, so it can't scope limits to `AuthModule` as the Recommendation assumed. Limits and tiers are in TD-21.
 
@@ -276,7 +284,7 @@ _Subprojects in scope:_
 
 **Decision:** A (JWT) — Consistency with the access token format is preferred. The team wants a single token infrastructure using `@nestjs/jwt` for both access and refresh tokens. Payload data (`userId`, `tokenFamily`) simplifies logging and debugging. Data leakage risk is acceptable given HTTPS enforcement.
 
-**Note:** Decision deliberately diverged from the Recommendation — JWT was kept to reuse the access-token signing/verification infrastructure (`@nestjs/jwt`), trading token size and base64-readability for a single token format across the codebase.
+**Libraries:** @nestjs/jwt
 
 ---
 
@@ -286,9 +294,7 @@ _Subprojects in scope:_
 
 **Capability:** Criação automática do canal do usuário a partir do prefixo do e-mail
 
-**Context:** On registration, a default nickname (channel handle) must be generated automatically from the user's email prefix (the part before `@`). This handle is used as the user's public identifier and must be URL-safe, unique, and reproducible even when the email prefix contains only non-ASCII or special characters.
-
-> **Note:** This decision was made during implementation of SI-02 and documented retroactively. The chosen approach was implemented directly without a pre-implementation decision round.
+**Context:** On registration, a default nickname (channel handle) must be generated automatically from the user's email prefix (the part before `@`). This handle is used as the user's public identifier and must be URL-safe, unique, and reproducible even when the email prefix contains only non-ASCII or special characters. This decision was made during implementation of SI-02 and documented retroactively; the chosen approach was implemented directly without a pre-implementation decision round.
 
 **Options:**
 
@@ -342,6 +348,8 @@ _Subprojects in scope:_
 
 **Decision:** A — access token in the body; refresh JWT in the `refresh_token` HttpOnly cookie (`SameSite=Strict`, `Path=/auth`, `Secure` only when `NODE_ENV=production`).
 
+**Libraries:** cookie-parser
+
 ---
 
 ## TD-12: Token Lifetimes
@@ -372,8 +380,6 @@ _Subprojects in scope:_
 
 ## TD-13: Refresh Reuse Scope and Concurrency
 <!-- status: superseded-by: phase-02-auth/TD-29 -->
-
-_Superseded by TD-29 on 2026-12-11._
 
 **Scope:** Backend
 
@@ -426,9 +432,7 @@ _Superseded by TD-29 on 2026-12-11._
 
 **Recommendation:** **Option A** — per-device logout is the common expectation.
 
-**Decision:** B — logout revokes every refresh token of the user. Access tokens already issued stay valid until they expire (at most 15 minutes, TD-12).
-
-**Note:** The decision deliberately diverged from the Recommendation. The user preferred a single "log out everywhere" behavior for this phase.
+**Decision:** B — logout revokes every refresh token of the user. Access tokens already issued stay valid until they expire (at most 15 minutes, TD-12). Diverged from the Recommendation: the user preferred a single "log out everywhere" behavior for this phase.
 
 ---
 
@@ -512,6 +516,8 @@ _Superseded by TD-29 on 2026-12-11._
 **Recommendation:** **Option A** — keeps the database consistent without coupling it to SMTP, and the resend endpoint covers the failed send.
 
 **Decision:** A — one transaction for user, channel and token; send after commit; SMTP failure logged without the token.
+
+**Libraries:** @nestjs/event-emitter
 
 **Revisions:**
 - 2026-12-11 — The email is sent by an `@nestjs/event-emitter@^3.1.0` listener that receives an event published after commit, instead of a `try/catch` in the service; the response no longer waits for SMTP. Rationale: `.claude/rules/nestjs-services.md` forbids swallowing errors in the request lifecycle and allows it in event handlers.
@@ -696,9 +702,9 @@ _Superseded by TD-29 on 2026-12-11._
 
 **Recommendation:** **Option A** — at this phase's volume, growth is negligible.
 
-**Decision:** B — daily `@nestjs/schedule` cron deleting refresh-token and email-token rows expired for more than 7 days.
+**Decision:** B — daily `@nestjs/schedule` cron deleting refresh-token and email-token rows expired for more than 7 days. Diverged from the Recommendation: the user preferred to close TD-04's cleanup gap in this phase instead of carrying it as a follow-up.
 
-**Note:** The decision deliberately diverged from the Recommendation. The user preferred to close TD-04's cleanup gap in this phase instead of carrying it as a follow-up.
+**Libraries:** @nestjs/schedule
 
 ---
 
@@ -752,6 +758,8 @@ _Superseded by TD-29 on 2026-12-11._
 
 **Decision:** A — adopted with the approval of the Phase 02 plan on 2026-12-10. Moving to ESM is a separate future task.
 
+**Libraries:** @nestjs/jwt, @nestjs/schedule, nodemailer
+
 ---
 
 ## TD-27: Separate JWT Signing Secrets
@@ -784,7 +792,7 @@ _Superseded by TD-29 on 2026-12-11._
 
 **Scope:** Cross-layer
 
-**Capability:** Transversal — covers: all HTTP endpoints of the phase
+**Capability:** Transversal — covers: "Cadastro de usuário com e-mail e senha", "Confirmação de conta via e-mail com link de ativação", "Login e controle de sessão do usuário", "Logout", "Recuperação de senha: solicitação via e-mail → link com token → redefinição"
 
 **Context:** `.claude/rules/nestjs-controllers.md` and `nestjs-dtos.md` require `@nestjs/swagger` annotations and an exported `openapi.json` as the contract for the frontend, but the Phase 02 plan didn't include them. The rules don't say whether the running API serves the documentation.
 
@@ -796,16 +804,20 @@ _Superseded by TD-29 on 2026-12-11._
 - **Cons:** Behaviour differs by environment.
 
 ### Option B: Serve `/docs` in every environment
+- Swagger UI at `/docs` and JSON at `/docs-json` are mounted unconditionally, plus the exported file.
 - **Pros:** Same behaviour everywhere.
 - **Cons:** Publishes every route and schema.
 
 ### Option C: Exported file only
+- The app mounts no documentation routes; the OpenAPI document is generated only to the exported `openapi.json`.
 - **Pros:** No documentation routes in the app.
 - **Cons:** No interactive exploration in development.
 
 **Recommendation:** **Option A** — keeps exploration in development without exposing the API map in production.
 
 **Decision:** A — chosen on 2026-12-11. The export goes to `nestjs-project/openapi.json`; `@nestjs/swagger` is pinned to `^11.4.8` for the reason given in TD-26.
+
+**Libraries:** @nestjs/swagger
 
 ---
 
@@ -820,6 +832,7 @@ _Superseded by TD-29 on 2026-12-11._
 **Options:**
 
 ### Option A: No grace window (TD-13)
+- Any presentation of an already-rotated token counts as reuse and revokes the token's family at once.
 - **Pros:** Any repeat is detected at once.
 - **Cons:** Racing tabs or retries end the session.
 

@@ -237,3 +237,19 @@ Depois dos ajustes feitos pela IA ele deu esse prompt
 ```
 eu quero adicionar no@../.claude/rules/nextjs-design-system.md que toda vez que um primitivo do shadcn for instalado e tiver um correspondente no figma este precisa ser atualizado para estar condizente com o figma
 ```
+
+## Preparacao do ambiente para o workflow
+
+foi adicionado a pasta /.claude/agents e várias skills. 
+
+Apos, ele digitou o prompt abaixo pra reorganizar as pastas:
+
+```
+dado o que existe no
+  @.claude/skills/research/SKILL.md quero adaptar os TD
+  existentes para o formato que a SKILL gerada depois
+  das mudancas que fizemos nela. Analise como a SKILL
+  gera as TD, rastreie as mudancas nos TDs existentes e
+  gere as alteracoes
+```
+Modo: Plan

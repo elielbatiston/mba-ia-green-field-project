@@ -55,6 +55,8 @@ _Current state (why this research exists):_
 
 **Decision:** Option A — `loadEnv()` as the only reader of `process.env`.
 
+**Libraries:** joi, dotenv
+
 ---
 
 ## TD-02: Location of config namespaces and their validation schemas
@@ -80,6 +82,8 @@ _Current state (why this research exists):_
 **Recommendation:** Option B — matches the project's Single Responsibility rule and keeps Phase 02+ additions local to their module, while `.env.example` stays the human-readable index of all variables.
 
 **Decision:** Option B — colocated with the owning module.
+
+**Libraries:** @nestjs/config
 
 ---
 
@@ -173,6 +177,8 @@ _Current state (why this research exists):_
 **Recommendation:** Option A — strongest typing, already the pattern in the codebase, and the lint rule turns "never read env directly" into something CI checks.
 
 **Decision:** Option A — `ConfigType` injection + ESLint rule.
+
+**Libraries:** @nestjs/config
 
 ---
 
