@@ -60,6 +60,12 @@ Primitive ramps (`red-*`, `blue-*`, `almost-black-*`, `neutral-*`, `error-*`, `s
 - `components/ui/` — one file per Figma component, kebab-case after its name (`text-field.tsx` ↔ "Text Field"). Generic: no business logic, data fetching or feature copy.
 - `components/<feature>/` (e.g. `auth/`) composes `ui/` primitives with feature text and behavior. Pages in `app/` only compose components.
 - **Reuse before creating:** extend the matching `ui/` component with a variant instead of a lookalike. For a missing primitive use `npx shadcn@latest add`, restyle it to the tokens, and check the `globals.css` diff (oklch, `.dark`).
+- **A shadcn primitive with a Figma counterpart must be brought in line with Figma before it is used.** shadcn's styles (`text-xs`, `rounded-none`, `h-8`, `ring-1`…) never match the design. Whenever one is installed or re-added:
+  1. Preview first with `npx shadcn@latest add <name> --view`, and do not let it overwrite an existing `ui/` file.
+  2. Name the file and export after the Figma component, not after shadcn (`input` → `text-field.tsx`/`TextField`, `label` → `form-label.tsx`/`FormLabel`).
+  3. Fetch the Figma component set (`get_design_context` on the component node, not on an instance), then replace every class with tokens and map each Figma variant, state and property under the contract below.
+  4. Remove the shadcn sub-components and classes the Figma component does not define, instead of inventing a style for them.
+  5. Record the Figma node and the shadcn base in a comment (`// Figma: FC-Tube › TextField (node 82:5304)` / `` // Base: shadcn `input` ``), then render every state in both themes before the primitive is used.
 - Named PascalCase exports in kebab-case files. `"use client"` only for state, events or browser APIs.
 - Record the Figma node above the variants: `// Figma: FC-Tube › Button (node 101:126)`.
 
@@ -67,7 +73,7 @@ Primitive ramps (`red-*`, `blue-*`, `almost-black-*`, `neutral-*`, `error-*`, `s
 
 1. Figma variant properties → `cva` variants with the same names/values (lower-case). Figma states → CSS variants (`hover:`, `active:`, `focus-visible:`, `disabled:`, `data-[loading=true]:`), not props.
 2. Props extend the native element (`React.ComponentProps<"button">`) and spread `...props`; `asChild` + `Slot.Root` (`radix-ui`) to render as a link.
-3. Merge classes with `cn(...)`. `card.tsx`, `form-label.tsx` and `text-field.tsx` predate this and use template strings — do not copy that pattern.
+3. Merge classes with `cn(...)` imported from `@/lib/utils` — shadcn generates `import { cn } from "cn"`, which skips the token `classGroups`; replace it.
 4. Expose `data-slot` and the variant `data-*` attributes.
 5. Accessibility: `aria-busy` when loading, `alt=""` on decorative images, every input tied to a `<label htmlFor>`.
 

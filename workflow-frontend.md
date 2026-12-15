@@ -215,3 +215,25 @@ eu acho que este arquivo está muito grande, poderiamos resumi-lo mantendo a mes
 Modo: Plan
 
 Após a execução ele gerou o arquivo frontend-backlog.md e modificou a rule nextjs-design-system.
+
+## Reimplementando o login
+
+Ele excluiu o login e mandou reimplementar
+
+```
+/figma:figma-design-to-code https://www.figma.com/design/02fSFvFOPB2bI5sJr5KAce/FC-Tube?node-id=143-2265&m=dev
+```
+
+Apos a execução ele notou que a tela ficou um pouco diferente do design system do figma e então ele colocou o prompt abaixo:
+
+```
+/figma:figma-design-to-code https://www.figma.com/design/02fSFvFOPB2bI5sJr5KAce/FC-Tube?node-id=143-2265&m=dev
+  implemente pegue os primitivos do shadcn e veja se eles estao condizentes com o figma e faca as modificacoes
+  necessarias
+```  
+
+Depois dos ajustes feitos pela IA ele deu esse prompt
+
+```
+eu quero adicionar no@../.claude/rules/nextjs-design-system.md que toda vez que um primitivo do shadcn for instalado e tiver um correspondente no figma este precisa ser atualizado para estar condizente com o figma
+```
