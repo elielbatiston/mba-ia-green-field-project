@@ -182,3 +182,36 @@ a mudança precisa ser feitas em variaveis nos primitivos e também no tema ligh
 ```
 /figma:figma-design-to-code https://www.figma.com/design/02fSFvFOPB2bI5sJr5KAce/FC-Tube?node-id=101-126&m=dev use tudo já existente no globals.css que já está sincronizado com o figma para implementar o button que está em button.tsx
 ```
+
+## Criando as regras de design system
+
+```
+/figma-create-design-system-rules para o projeto next-frontend
+```
+
+A skill acima foi depreciada e agora é um mcp
+
+```
+/mcp__plugin_figma_figma__create_design_system_rules para o projeto next-frontend
+```
+
+No caso dele, a skill mexeu no claude.md e colocou informações sobre os icons e então ele colocou o prompt pra ajustar a informação do icons.
+
+```
+quero fazer uma melhoria para o @next-frontend/CLAUDE.md.
+A parte de icons, não estamos utilizando lucide, serão ícones personalizados svg sem biblioteca externa e os ícones estarão dentro de components/ui/icons
+```
+
+No meu caso, ele não mexeu no claude.md pois ele disse que o npm run dev mexe nos blocos do arquivo e então ele criou a rule nextjs-design-system.md que ficou bem diferente do CLAUDE.md dele então usei esse prompt
+
+```
+quero fazer uma melhoria para na rule @../.claude/rules/nextjs-design-system.md.
+A parte de icons serão utilizados icones personalizados svg sem biblioteca externa e os ícones estarão dentro de components/ui/icons
+```
+
+```
+eu acho que este arquivo está muito grande, poderiamos resumi-lo mantendo a mesma qualidade, faça uma analise disso
+```
+Modo: Plan
+
+Após a execução ele gerou o arquivo frontend-backlog.md e modificou a rule nextjs-design-system.
