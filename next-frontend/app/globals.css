@@ -45,8 +45,7 @@
   --chart-3: #b30000;
   --chart-4: #8c0000;
   --chart-5: #660000;
-  --progress-track: #e3e3e3;
-  --radius: 8px;
+  --progress-track: #e3e3e3;  
 }
 
 @theme inline {
@@ -263,14 +262,6 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
-  /* shadcn radius scale pinned to the Figma radius tokens (2/4/6/8/12/16px) */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: var(--radius);
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-3xl: 16px;
-  --radius-4xl: 16px;
 }
 
 @media (prefers-color-scheme: dark) {

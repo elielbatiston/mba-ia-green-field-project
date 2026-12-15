@@ -129,4 +129,50 @@ porem, essa skill foi substituida pela skill figma-design-to-code
 npx shadcn@latest init
 ```
 
+## Correção do globals pos instalação do shadcn
 
+Ao instalar o shadcn, a instalação mudou o globals.css e então ele teve que fazer a sincronizacao do globals com o Figma, para isso ele executou o prompt abaixo:
+
+```
+depois da instalação do shadcn, ele modificou o globals.css, alterando valores de variáveis de hex para o oklch.
+eu quero manter o hex nas variáveis, os valores já existentes e para novas variáveis adicionadas, manter o hex também.
+quero que você mantenha o @media do dark e não deixa o .dark adicionado.
+o :root e @media/dark precisam estar sincronizados, então faça uma auditoria para não acontecer drift entre os temas.
+identifique possíveis discrepâncias na nova configuração do globals.css e faça um relatório de tudo
+```
+
+Após ele colocou esse prompt
+
+```
+prepare uma listagem de coisas que deveriam ser corrigidas
+```
+
+```
+faça as correções sugeridas
+```
+
+```
+restou mais alguma coisa
+```
+
+OBS: A IA criou a branch  bugfix/shadcn-theme-tokens somente com essas correções
+
+## Correção do link no figma
+
+```
+eu quero adicionar um range de blue nos primitivos do figma e não teríamos mais a cor link e link-dark, mas no theme light e dark, pegando do mesmo hex do range.
+```
+
+Após rodar o prompt acima a IA deu os valores para ele copiar e colocar no figma. Então, ele pegou o link do figma e pediu pra IA aplicar com esse prompt
+
+```
+<url-figma> aqui está o link, aplique as mudanças no design
+```
+
+```
+a mudança precisa ser feitas em variaveis nos primitivos e também no tema light e dark la
+```
+
+```
+/figma-audit-tokens
+```
