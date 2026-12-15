@@ -107,3 +107,24 @@ Mesmo a IA falando que não precisava rodar o figma apply, ele rodou
 ```
 /figma-apply-tokens-tailwind-v4
 ```
+
+## Implementando o design
+
+Após todo o passo de auditoria de tokens, ele pediu para a IA implementar o design usando a skill /figma:figma-implement-design a tela da url <url-figma-da-tela-em-questao>
+
+
+exemplo:
+```
+/figma:figma-implement-design a tela da url https://www.figma.com/design/02fSFvFOPB2bI5sJr5KAce/FC-Tube?node-id=138-179&m=dev
+```
+
+porem, essa skill foi substituida pela skill figma-design-to-code
+```
+/figma:figma-design-to-code a tela da url https://www.figma.com/design/02fSFvFOPB2bI5sJr5KAce/FC-Tube?node-id=138-179&m=dev
+```
+
+## Instalacao do shadcn
+
+```
+npx shadcn@latest init
+```
