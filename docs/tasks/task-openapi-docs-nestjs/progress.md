@@ -1,7 +1,7 @@
 # task-openapi-docs-nestjs — Progress
 
 **Status:** in_progress
-**SIs:** 2/4 completed
+**SIs:** 3/4 completed
 
 ### SI-1 — Infra: instalar openapi-typescript e openapi-fetch
 - **Status:** completed
@@ -18,8 +18,8 @@
 - **Observations:** none
 
 ### SI-3 — Checagem de sincronia do contrato no frontend
-- **Status:** pending
-- **Tests:** -
+- **Status:** completed
+- **Tests:** no tests
 - **Observations:** none
 
 ### SI-4 — Módulo do cliente tipado

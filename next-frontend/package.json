@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "api:generate": "openapi-typescript ../nestjs-project/openapi.json -o lib/api/schema.d.ts"
+    "typecheck": "tsc --noEmit",
+    "api:generate": "openapi-typescript ../nestjs-project/openapi.json -o lib/api/schema.d.ts",
+    "api:check": "npm run api:generate -- --check"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
