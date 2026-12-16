@@ -1,7 +1,7 @@
 # task-openapi-docs-nestjs — Progress
 
 **Status:** in_progress
-**SIs:** 5/8 completed
+**SIs:** 6/8 completed
 
 ### SI-1 — Infra: instalar openapi-typescript e openapi-fetch
 - **Status:** completed
@@ -38,9 +38,12 @@
   - Appended by /plan-build append-mode on 2026-12-16; tracks delta from openapi-spec-detail/TD-01.
 
 ### SI-6 — Códigos de erro tipados em todas as respostas de erro
-- **Status:** pending
-- **Tests:** —
-- **Observations:** Appended by /plan-build append-mode on 2026-12-16; tracks delta from openapi-spec-detail/TD-01 and auth-backend/TD-28 Revision 2026-12-16.
+- **Status:** completed
+- **Tests:** 75 passing (full e2e suite, including 9 new cases in `test/openapi.e2e-spec.ts`)
+- **Observations:**
+  - Appended by /plan-build append-mode on 2026-12-16; tracks delta from openapi-spec-detail/TD-01 and auth-backend/TD-28 Revision 2026-12-16.
+  - `npm run lint` passes with one warning in `src/main.ts:13` (`no-floating-promises`), a file this SI does not touch; left as is.
+  - `openapi.json` was regenerated here, so `next-frontend/lib/api/schema.d.ts` is stale until SI-8 regenerates it.
 
 ### SI-7 — Cookie de refresh e headers no contrato
 - **Status:** pending

@@ -36,6 +36,15 @@ class ThingsController {
   }
 }
 
+function narrowedTo(codes: string[]) {
+  return {
+    allOf: [
+      { $ref: '#/components/schemas/ApiErrorEnvelope' },
+      { properties: { error: { type: 'string', enum: codes } } },
+    ],
+  };
+}
+
 describe('ApiErrorResponse', () => {
   let app: INestApplication;
   let responses: Record<string, ResponseObject>;
@@ -57,16 +66,15 @@ describe('ApiErrorResponse', () => {
   });
 
   it('should narrow error to the codes of the given exception classes', () => {
-    expect(responses['409'].content?.['application/json'].schema).toEqual({
-      allOf: [
-        { $ref: '#/components/schemas/ApiErrorEnvelope' },
-        {
-          properties: {
-            error: { type: 'string', enum: ['THING_EXISTS', 'THING_LOCKED'] },
-          },
-        },
-      ],
-    });
+    expect(responses['409'].content?.['application/json'].schema).toEqual(
+      narrowedTo(['THING_EXISTS', 'THING_LOCKED']),
+    );
+  });
+
+  it('should reject an exception class documented under another status', () => {
+    expect(() => ApiErrorResponse(400, [ThingExistsException])).toThrow(
+      'ThingExistsException responds with 409, but is documented under 400',
+    );
   });
 
   it('should use the codes as the description when none is given', () => {
@@ -78,16 +86,7 @@ describe('ApiErrorResponse', () => {
       description: 'Bad input',
       content: {
         'application/json': {
-          schema: {
-            allOf: [
-              { $ref: '#/components/schemas/ApiErrorEnvelope' },
-              {
-                properties: {
-                  error: { type: 'string', enum: ['VALIDATION_ERROR'] },
-                },
-              },
-            ],
-          },
+          schema: narrowedTo(['VALIDATION_ERROR']),
         },
       },
     });

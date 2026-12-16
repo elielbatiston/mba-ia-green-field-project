@@ -6,10 +6,17 @@ import { ApiErrorEnvelope } from './api-error-envelope.dto';
 type DomainExceptionClass = new () => DomainException;
 
 /** A domain exception class, or a code produced by the global filters. */
-export type ErrorCodeSource = DomainExceptionClass | ErrorCode;
+type ErrorCodeSource = DomainExceptionClass | ErrorCode;
 
-function toCode(source: ErrorCodeSource): string {
-  return typeof source === 'string' ? source : new source().code;
+function toCode(source: ErrorCodeSource, status: number): string {
+  if (typeof source === 'string') return source;
+  const { code, httpStatus } = new source();
+  if (httpStatus !== status) {
+    throw new Error(
+      `${source.name} responds with ${httpStatus}, but is documented under ${status}`,
+    );
+  }
+  return code;
 }
 
 /**
@@ -21,7 +28,7 @@ export function ApiErrorResponse(
   sources: readonly ErrorCodeSource[],
   description?: string,
 ): MethodDecorator & ClassDecorator {
-  const codes = sources.map(toCode);
+  const codes = sources.map((source) => toCode(source, status));
   return ApiResponse({
     status,
     description: description ?? codes.join(' or '),
