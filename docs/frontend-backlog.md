@@ -26,6 +26,13 @@ The `Button` loading spinner is `public/icons/spinner.svg` rendered through `nex
 
 The root `CLAUDE.md` still lists `next-frontend/` as "not yet initialized" and does not mention the root `compose.yml` that brings up the whole stack.
 
-## Add a test runner
+## Install the test tooling
 
-`next-frontend` has no test tooling, so its Definition of Done is limited to `api:check`, `typecheck`, `lint` and `build`. Choosing the runner (unit/component and end-to-end) is a technical decision to record in `docs/decisions/` first.
+The test stack is decided and documented in `next-frontend/CLAUDE.md` → "Testing" (Vitest for unit and integration, MSW `msw/node` as the fake API, Playwright for e2e), but nothing is installed, so the Definition of Done is still limited to `api:check`, `typecheck`, `lint` and `build`. Install it as decided:
+
+- Dev dependencies: `vitest`, `@vitejs/plugin-react`, `vite-tsconfig-paths`, `jsdom`, `@testing-library/react`, `@testing-library/dom`, `msw`, `@playwright/test`. The bundled Vitest guide asks for `@types/node@24` and Node.js 24.15+ for Vitest 5; the container runs `node:25.6.0-slim`, so check compatibility and bump `@types/node` (currently `^20`).
+- `vitest.config.mts` with `test.projects`: `jsdom` for components and pages, `node` for Route Handlers, plus the MSW setup file.
+- `mocks/handlers.ts` and `mocks/node.ts`, typed with `paths` from `lib/api/schema.d.ts`.
+- `instrumentation.ts` that starts `msw/node` behind an environment flag; add the flag to `.env.example` and to the "Environment Variables" table.
+- `playwright.config.ts` with `webServer` on port `4000` and the flag on; the Playwright browsers and their system dependencies in `Dockerfile.dev` (installing them needs root).
+- `package.json` scripts; then list them in `next-frontend/CLAUDE.md` → "Commands", remove the "not installed" status and extend the Definition of Done.
