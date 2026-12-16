@@ -1,7 +1,7 @@
 # task-openapi-docs-nestjs — Progress
 
 **Status:** in_progress
-**SIs:** 1/4 completed
+**SIs:** 2/4 completed
 
 ### SI-1 — Infra: instalar openapi-typescript e openapi-fetch
 - **Status:** completed
@@ -13,8 +13,8 @@
   - `next-frontend/.gitignore` ignores `.env*`, so the `.env.example` planned in SI-4 will need a `!.env.example` exception to be committable.
 
 ### SI-2 — Gerar os tipos do contrato a partir de openapi.json
-- **Status:** pending
-- **Tests:** -
+- **Status:** completed
+- **Tests:** no tests
 - **Observations:** none
 
 ### SI-3 — Checagem de sincronia do contrato no frontend

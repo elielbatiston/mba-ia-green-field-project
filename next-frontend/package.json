@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "api:generate": "openapi-typescript ../nestjs-project/openapi.json -o lib/api/schema.d.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
