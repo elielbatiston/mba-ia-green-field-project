@@ -3,7 +3,8 @@ kind: task
 name: task-openapi-docs-nestjs
 sources_mtime:
   docs/decisions/technical-decisions-openapi-docs-nestjs.md: "2026-12-16 08:23:09.581673066 -0300"
-  docs/decisions/technical-decisions-auth-backend.md: "2026-12-16 08:02:19.651378934 -0300"
+  docs/decisions/technical-decisions-auth-backend.md: "2026-12-16 08:59:19.717946461 -0300"
+  docs/decisions/technical-decisions-openapi-spec-detail.md: "2026-12-16 09:18:37.761420861 -0300"
   docs/phases/phase-02-auth-backend/context.md: "2026-12-16 07:54:25.004059108 -0300"
   .claude/skills/testing-guide-nestjs-project/SKILL.md: "2026-12-14 08:04:47.383478584 -0300"
 ---
@@ -16,10 +17,10 @@ sources_mtime:
 
 ## Decisions Index
 
-| Ref | Source | Scope | Topic | Status | Decision | Libraries | Renders in |
-|-----|--------|-------|-------|--------|----------|-----------|------------|
-| openapi-docs-nestjs/TD-01 | ad-hoc | Cross-layer | FE↔BE Contract Sync — OpenAPI Codegen Strategy for the Fro… | decided | A | openapi-typescript, openapi-fetch | — |
-| openapi-docs-nestjs/TD-02 | ad-hoc | Repo-wide | Frontend Codegen Sync — Keeping the Generated Contract in … | decided | A | — | — |
+| Ref | Source | Scope | Topic | Status | Decision | Libraries |
+|-----|--------|-------|-------|--------|----------|-----------|
+| openapi-docs-nestjs/TD-01 | ad-hoc | Cross-layer | FE↔BE Contract Sync — OpenAPI Codegen Strategy for the Fron… | decided | A | openapi-typescript, openapi-fetch |
+| openapi-docs-nestjs/TD-02 | ad-hoc | Repo-wide | Frontend Codegen Sync — Keeping the Generated Contract in S… | decided | A | — |
 
 _Source files:_
 
@@ -192,6 +193,16 @@ _Source files:_
 **Recommendation:** unchanged from TD-13.
 **Libraries:** —
 
+### openapi-spec-detail/TD-01
+
+**Recommendation:** TD-07's goal is a code the frontend can switch on, and openapi-fetch already types each call's `error` as the union of that operation's error responses. Only a per-response enum turns that into a per-endpoint, exhaustively-checked switch in `next-frontend/`. Deriving the values from the exception classes' `code` removes the duplicated strings that A and C keep. The cost is one decorator in `src/common/openapi/`. The remaining risk, an exception left out of an endpoint's list, is the same one the current `description` text has today.
+**Libraries:** @nestjs/swagger
+
+### openapi-spec-detail/TD-02
+
+**Recommendation:** It documents the cookie as a credential, the same way the API already documents its bearer token. It is the only option that keeps the generated `openapi-fetch` calls honest: B and C type a `params.cookie` field the frontend can neither fill nor have sent. A needs `addCookieAuth`, one decorator on each of the two handlers, and nothing in `next-frontend/` beyond regenerating the types.
+**Libraries:** @nestjs/swagger
+
 ## Inherited Conventions
 
 _No conventions inherited._
@@ -199,6 +210,11 @@ _No conventions inherited._
 ## Inherited Deferred Capabilities
 
 _No inherited deferred capabilities._
+
+## UI Inventory
+
+_Frontend-runtime only — no screen inventory needed for this phase.
+Run /screen-inventory openapi-docs-nestjs if a UI surface is added in a future revision._
 
 ## Non-UI / Deferred Capabilities
 

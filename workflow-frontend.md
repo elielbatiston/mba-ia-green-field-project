@@ -310,3 +310,46 @@ Finalizado toda essa parte, ele partiu pra implementação da api
 ```
 /plan-build openapi-docs-nestjs
 ```
+
+## Implementação do planejamento
+
+Apos a execução, ele mudou o modelo pro Sonnet com effort default e executou o prompt abaixo
+
+```
+/implement openapi-docs-nestjs
+```
+Model: Sonnet
+
+Agora aqui é o mesmo ciclo de implementação que usamos no backend onde a cada parada a gente pede para simplificar /simplify depois compactamos a janela de contexto e seguindos para o proximo passo da implementação até a finalização.
+
+OBS: Foi gerada a branch feature/openapi-docs-nestjs com toda a implementação da openapi.
+
+Após a implementação, notou-se que na api não veio detalhes de parametros de entrada e saida das apis. Então, ele iniciou o ciclo com o /decide
+
+```
+/decide a integração do openapi com o nestjs foi feita porem, o openapi.json gerado foi generico, ele não tem detalhes dos paraemtros das requests, dados retornados na resposta, erros, status code e etc. Eu quero fazer esta adaptacao.
+```
+Model: Opus com reforco medium
+
+```
+/plan-context task-openapi-docs-nestjs
+```
+
+```
+/plan-validate task-openapi-docs-nestjs
+```
+
+No caso do professor, apos finalizar ele partiu para o /plan-build com o prompt abaixo
+
+```
+/plan-build task-open-api-docs-nestjs, o planejamento já existe e já foi implementado, mas tivemos uma mudança no contexto que deve gerar nos SI no planejamento existente, faça isto.
+```
+
+No meu caso, como havia o swagger, ele fez diversas outras perguntas e pediu pra executar outros procedimentos.
+
+```
+/implement openapi-docs-nestjs
+```
+Model: Sonnet
+
+
