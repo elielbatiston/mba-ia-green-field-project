@@ -1,0 +1,9 @@
+# Whole StreamTube stack. Each included file keeps its own project directory,
+# so its relative paths and .env resolve next to it. Every file declares the
+# same project name, so `docker compose` run here or in a subproject manages
+# the same containers.
+name: streamtube
+
+include:
+  - nestjs-project/compose.yml
+  - next-frontend/compose.yml

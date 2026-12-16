@@ -37,6 +37,8 @@ Services:
 - `db` — PostgreSQL 17, port `5432`, databases `streamtube` (dev) and `streamtube_test` (tests), user/password `streamtube` (from `.env`)
 - `mailpit` — SMTP capture (nothing is delivered), SMTP port `1025`, web UI at `http://localhost:8025`
 
+The root `compose.yml` `include`s this file and `next-frontend/compose.yml`; all of them use the project name `streamtube`, so `docker compose` run here or at the root manages the same containers (here it only sees the backend services).
+
 First-time setup (after cloning): `cp .env.example .env`. The `streamtube_test` database is created by `docker/postgres/init/01-create-test-database.sql`, which only runs on an **empty** Postgres volume — on an existing environment run `docker compose down -v` once (this wipes the dev database).
 
 All verification and teardown commands run on the **host machine**:

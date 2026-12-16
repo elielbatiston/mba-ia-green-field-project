@@ -8,12 +8,26 @@
       "source": "Kadajett/agent-nestjs-skills",
       "sourceType": "github"
     },
+    "nextjs-best-practices": {
+      "commit": "2c1b87b3dadfb3812e0b2b2f3d61d88e0a066b72",
+      "computedHash": "39e046ceed3121192f3b5c2f20b627e22f1978071686a2bd62a4e33d80b3b001",
+      "skillPath": "skills/nextjs-best-practices/SKILL.md",
+      "source": "sickn33/agentic-awesome-skills",
+      "sourceType": "github"
+    },
     "typeorm": {
       "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
       "computedHash": "4c478516721fe6f4f6889f74a409dda9f39480ede215ddb941d92a8c9e5d6302",
       "installMode": "copy",
       "skillPath": "typeorm/SKILL.md",
       "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
       "sourceType": "github"
     }
   },

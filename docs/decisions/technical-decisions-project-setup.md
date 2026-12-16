@@ -169,6 +169,9 @@ _Baseline already delivered before these decisions:_ monorepo layout, NestJS 11 
 
 **Decision:** A (keep `nestjs-project/compose.yml`; the move to the monorepo root will be decided when `next-frontend/` is initialized)
 
+**Revisions:**
+- 2026-12-16 — With `next-frontend/` initialized, a root `compose.yml` `include`s `nestjs-project/compose.yml` and a new `next-frontend/compose.yml`; every file declares `name: streamtube`. Rationale: each service file stays next to its project and resolves its own relative paths and `.env`; one network lets the frontend reach `nestjs-api` by name; the shared project name makes `docker compose` run at the root or in a subproject manage the same containers.
+
 ---
 
 ## TD-06: PostgreSQL Schema
