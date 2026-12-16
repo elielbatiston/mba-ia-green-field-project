@@ -481,7 +481,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "INVALID_ACCESS_TOKEN";
+                    };
                 };
             };
         };
@@ -514,7 +517,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "VALIDATION_ERROR";
+                    };
                 };
             };
             /** @description EMAIL_ALREADY_EXISTS or CHANNEL_HANDLE_UNAVAILABLE */
@@ -523,16 +529,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "EMAIL_ALREADY_EXISTS" | "CHANNEL_HANDLE_UNAVAILABLE";
+                    };
                 };
             };
-            /** @description TOO_MANY_REQUESTS, with a `Retry-After` header */
+            /** @description TOO_MANY_REQUESTS */
             429: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "TOO_MANY_REQUESTS";
+                    };
                 };
             };
         };
@@ -563,16 +577,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "VALIDATION_ERROR" | "INVALID_OR_EXPIRED_TOKEN";
+                    };
                 };
             };
-            /** @description TOO_MANY_REQUESTS, with a `Retry-After` header */
+            /** @description TOO_MANY_REQUESTS */
             429: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "TOO_MANY_REQUESTS";
+                    };
                 };
             };
         };
@@ -603,16 +625,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "VALIDATION_ERROR";
+                    };
                 };
             };
-            /** @description TOO_MANY_REQUESTS, with a `Retry-After` header */
+            /** @description TOO_MANY_REQUESTS */
             429: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "TOO_MANY_REQUESTS";
+                    };
                 };
             };
         };
@@ -633,6 +663,8 @@ export interface operations {
             /** @description Session opened */
             200: {
                 headers: {
+                    /** @description Sets the `refresh_token` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/auth`) */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -645,7 +677,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "VALIDATION_ERROR";
+                    };
                 };
             };
             /** @description INVALID_CREDENTIALS */
@@ -654,7 +689,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "INVALID_CREDENTIALS";
+                    };
                 };
             };
             /** @description EMAIL_NOT_CONFIRMED */
@@ -663,16 +701,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "EMAIL_NOT_CONFIRMED";
+                    };
                 };
             };
-            /** @description TOO_MANY_REQUESTS, with a `Retry-After` header */
+            /** @description TOO_MANY_REQUESTS */
             429: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "TOO_MANY_REQUESTS";
+                    };
                 };
             };
         };
@@ -689,6 +735,8 @@ export interface operations {
             /** @description Session refreshed */
             200: {
                 headers: {
+                    /** @description Sets the `refresh_token` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/auth`) */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -701,16 +749,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "INVALID_REFRESH_TOKEN" | "TOKEN_REUSE_DETECTED";
+                    };
                 };
             };
-            /** @description TOO_MANY_REQUESTS, with a `Retry-After` header */
+            /** @description TOO_MANY_REQUESTS */
             429: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "TOO_MANY_REQUESTS";
+                    };
                 };
             };
         };
@@ -727,6 +783,8 @@ export interface operations {
             /** @description Logged out */
             204: {
                 headers: {
+                    /** @description Clears the `refresh_token` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/auth`) */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -737,16 +795,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "INVALID_ACCESS_TOKEN";
+                    };
                 };
             };
-            /** @description TOO_MANY_REQUESTS, with a `Retry-After` header */
+            /** @description TOO_MANY_REQUESTS */
             429: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "TOO_MANY_REQUESTS";
+                    };
                 };
             };
         };
@@ -777,16 +843,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "VALIDATION_ERROR";
+                    };
                 };
             };
-            /** @description TOO_MANY_REQUESTS, with a `Retry-After` header */
+            /** @description TOO_MANY_REQUESTS */
             429: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "TOO_MANY_REQUESTS";
+                    };
                 };
             };
         };
@@ -817,16 +891,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "VALIDATION_ERROR" | "INVALID_OR_EXPIRED_TOKEN";
+                    };
                 };
             };
-            /** @description TOO_MANY_REQUESTS, with a `Retry-After` header */
+            /** @description TOO_MANY_REQUESTS */
             429: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        /** @enum {string} */
+                        error?: "TOO_MANY_REQUESTS";
+                    };
                 };
             };
         };

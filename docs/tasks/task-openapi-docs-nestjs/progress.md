@@ -1,7 +1,7 @@
 # task-openapi-docs-nestjs — Progress
 
-**Status:** in_progress
-**SIs:** 7/8 completed
+**Status:** completed
+**SIs:** 8/8 completed
 
 ### SI-1 — Infra: instalar openapi-typescript e openapi-fetch
 - **Status:** completed
@@ -55,6 +55,8 @@
   - `test/auth-password-reset.e2e-spec.ts` is flaky: it failed in two runs, on a different test each time, before the full suite passed with no code change. One failure read the registration confirmation email where the reset email was expected. Not touched by this SI; needs its own task.
 
 ### SI-8 — Regerar o contrato do frontend com os erros tipados
-- **Status:** pending
-- **Tests:** —
-- **Observations:** Appended by /plan-build append-mode on 2026-12-16; tracks delta from openapi-spec-detail/TD-01, TD-02.
+- **Status:** completed
+- **Tests:** no tests (generated types only); `api:check`, `typecheck`, `lint` and `build` pass
+- **Observations:**
+  - Appended by /plan-build append-mode on 2026-12-16; tracks delta from openapi-spec-detail/TD-01, TD-02.
+  - Type-level acceptance criteria were checked with a temporary probe file, since removed: exact error-code union on `/auth/login`, a `case` outside the union rejected, and `/auth/refresh` and `/auth/logout` callable without `params`.

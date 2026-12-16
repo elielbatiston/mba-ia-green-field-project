@@ -1,9 +1,4 @@
-import { HttpStatus } from '@nestjs/common';
-
-/** Code of an `HttpException` that doesn't set its own: the status name. */
-export function httpErrorCode(status: number): string {
-  return HttpStatus[status] ?? 'HTTP_ERROR';
-}
+import type { HttpStatus } from '@nestjs/common';
 
 /**
  * Error codes produced by the global filters rather than by a
