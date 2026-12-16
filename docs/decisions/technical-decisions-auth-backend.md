@@ -829,6 +829,7 @@ _Subprojects in scope:_
 
 **Revisions:**
 - 2026-12-16 — Escopo ampliado: Option A vale para toda a API do `nestjs-project` (todos os controllers atuais e futuros), não só os de auth da Phase 02. Rationale: a necessidade "implementar a doc openapi no projeto nest.js" é transversal ao projeto. O campo Capability do TD lista só capabilities de auth, mas a implementação já cobre todos os controllers (app, auth, users, health): `@nestjs/swagger` em todos, `SwaggerModule.setup('docs', …)` em `src/app.setup.ts` só fora de produção, e o export via `npm run openapi:export` gera `nestjs-project/openapi.json`. Option, rotas e path do export não mudam.
+- 2026-12-16 — Nível de detalhe da spec: `openapi.json` deve descrever por completo cada endpoint — parâmetros (body/query/path/cookie), schemas de resposta, status codes de sucesso e respostas de erro. Rationale: a spec gerada ficou genérica (corpos e respostas sem schema, sem status codes nem erros), o que tira dela o valor de contrato para o frontend (openapi-docs-nestjs/TD-01 gera tipos a partir dela). Aplicação: `@ApiProperty` nos DTOs de request e response (`.claude/rules/nestjs-dtos.md`); `@ApiOkResponse`/`@ApiCreatedResponse`/`@ApiNoContentResponse` com `type` + `@ApiBadRequestResponse`/`@ApiUnauthorizedResponse`/etc. nos controllers (`.claude/rules/nestjs-controllers.md`); um schema de erro compartilhado espelhando o formato `{ statusCode, error, message }` do TD-23. Option, rotas e path do export não mudam.
 
 ---
 

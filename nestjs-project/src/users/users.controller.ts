@@ -4,12 +4,12 @@ import {
   ApiOperation,
   ApiResponse,
   ApiTags,
-  getSchemaPath,
 } from '@nestjs/swagger';
 import type { AuthenticatedUser } from '../auth/jwt/authenticated-user';
 import { CurrentUser } from '../auth/jwt/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt/jwt-auth.guard';
-import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
+import { InvalidAccessTokenException } from '../auth/jwt/invalid-access-token.exception';
+import { ApiErrorResponse } from '../common/openapi/api-error-response.decorator';
 import { UserResponseDto } from './dto/user-response.dto';
 import { UsersService } from './users.service';
 
@@ -32,11 +32,7 @@ export class UsersController {
     description: 'Current user',
     type: UserResponseDto,
   })
-  @ApiResponse({
-    status: 401,
-    description: 'INVALID_ACCESS_TOKEN',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
-  })
+  @ApiErrorResponse(401, [InvalidAccessTokenException])
   me(@CurrentUser() user: AuthenticatedUser): Promise<UserResponseDto> {
     return this.usersService.getProfile(user.id);
   }

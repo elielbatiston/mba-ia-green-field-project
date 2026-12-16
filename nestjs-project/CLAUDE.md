@@ -237,7 +237,7 @@ NestJS with standard module structure. Source lives in `src/`, compiled output i
 
 - `configureApp` (`src/app.setup.ts`) is the **only** place for global HTTP setup (cookie parser, validation pipe, exception filters, Swagger). `main.ts` and the e2e tests both call it; anything set up elsewhere is missing from the tests.
 - Outside production, Swagger UI is served at `http://localhost:3000/docs` and the document at `/docs-json`.
-- `openapi.json` is the committed copy of that document. After changing a route or a DTO, run `npm run openapi:export`.
+- `openapi.json` is the committed copy of that document. After changing a route or a DTO, run `npm run openapi:export`. Then run `npm run api:generate` in `next-frontend/` to regenerate the frontend types, and commit `openapi.json` and `next-frontend/lib/api/schema.d.ts` together (`npm run api:check` there fails when they are out of sync).
 
 ## REST Conventions
 

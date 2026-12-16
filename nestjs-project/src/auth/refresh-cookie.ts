@@ -5,6 +5,27 @@ import appConfig from '../config/app.config';
 import { REFRESH_COOKIE_NAME } from './auth.constants';
 import jwtConfig from './jwt/jwt.config';
 
+const BASE_OPTIONS = {
+  httpOnly: true,
+  sameSite: 'strict',
+  path: '/auth',
+} as const satisfies CookieOptions;
+
+function setCookieHeader(verb: 'Sets' | 'Clears') {
+  const { sameSite, path } = BASE_OPTIONS;
+  const sameSiteValue = sameSite.charAt(0).toUpperCase() + sameSite.slice(1);
+  return {
+    'Set-Cookie': {
+      description: `${verb} the \`${REFRESH_COOKIE_NAME}\` cookie (\`HttpOnly\`, \`SameSite=${sameSiteValue}\`, \`Path=${path}\`)`,
+      schema: { type: 'string' as const },
+    },
+  };
+}
+
+/** OpenAPI `headers` of the responses that set or clear the cookie. */
+export const SETS_REFRESH_COOKIE = setCookieHeader('Sets');
+export const CLEARS_REFRESH_COOKIE = setCookieHeader('Clears');
+
 /** The cookie that carries the refresh token, sent back only to `/auth`. */
 @Injectable()
 export class RefreshCookie {
@@ -17,9 +38,7 @@ export class RefreshCookie {
     private readonly jwt: ConfigType<typeof jwtConfig>,
   ) {
     this.options = {
-      httpOnly: true,
-      sameSite: 'strict',
-      path: '/auth',
+      ...BASE_OPTIONS,
       secure: app.nodeEnv === 'production',
     };
   }

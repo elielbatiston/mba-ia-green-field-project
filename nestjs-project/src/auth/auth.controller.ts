@@ -11,15 +11,25 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCookieAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
-  getSchemaPath,
 } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
+import { ChannelHandleUnavailableException } from '../channels/channel-handle-unavailable.exception';
+import { ERROR_CODES } from '../common/errors/error-codes.constants';
+import { ApiErrorResponse } from '../common/openapi/api-error-response.decorator';
 import { UserResponseDto } from '../users/dto/user-response.dto';
+import { EmailAlreadyExistsException } from './email-already-exists.exception';
+import { EmailNotConfirmedException } from './email-not-confirmed.exception';
+import { InvalidCredentialsException } from './invalid-credentials.exception';
+import { InvalidOrExpiredTokenException } from './invalid-or-expired-token.exception';
+import { InvalidRefreshTokenException } from './invalid-refresh-token.exception';
+import { InvalidAccessTokenException } from './jwt/invalid-access-token.exception';
+import { TokenReuseDetectedException } from './token-reuse-detected.exception';
+import { REFRESH_COOKIE_SECURITY } from './auth.constants';
 import { AuthThrottlerGuard } from './auth-throttler.guard';
 import { ConfirmEmailDto } from './dto/confirm-email.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -33,7 +43,11 @@ import type { AuthenticatedUser } from './jwt/authenticated-user';
 import { CurrentUser } from './jwt/current-user.decorator';
 import { JwtAuthGuard } from './jwt/jwt-auth.guard';
 import { PasswordResetService } from './password-reset.service';
-import { RefreshCookie } from './refresh-cookie';
+import {
+  CLEARS_REFRESH_COOKIE,
+  RefreshCookie,
+  SETS_REFRESH_COOKIE,
+} from './refresh-cookie';
 import { RegistrationService } from './registration.service';
 import { SessionService } from './session.service';
 import type { Session } from './session.service';
@@ -43,10 +57,13 @@ import type { Session } from './session.service';
 @UseGuards(AuthThrottlerGuard)
 // `strict` is opted into by the handlers that check credentials or send email.
 @SkipThrottle({ strict: true })
-@ApiResponse({
-  status: 429,
-  description: 'TOO_MANY_REQUESTS, with a `Retry-After` header',
-  schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+@ApiErrorResponse(429, [ERROR_CODES.TOO_MANY_REQUESTS], {
+  headers: {
+    'Retry-After': {
+      description: 'Seconds to wait before retrying',
+      schema: { type: 'integer' },
+    },
+  },
 })
 export class AuthController {
   constructor(
@@ -70,16 +87,11 @@ export class AuthController {
     description: 'Account created',
     type: UserResponseDto,
   })
-  @ApiResponse({
-    status: 400,
-    description: 'VALIDATION_ERROR',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'EMAIL_ALREADY_EXISTS or CHANNEL_HANDLE_UNAVAILABLE',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
-  })
+  @ApiErrorResponse(400, [ERROR_CODES.VALIDATION_ERROR])
+  @ApiErrorResponse(409, [
+    EmailAlreadyExistsException,
+    ChannelHandleUnavailableException,
+  ])
   register(@Body() dto: RegisterDto): Promise<UserResponseDto> {
     return this.registrationService.register(dto);
   }
@@ -92,11 +104,10 @@ export class AuthController {
       'Confirms the account with the single-use token received by email.',
   })
   @ApiResponse({ status: 204, description: 'Email confirmed' })
-  @ApiResponse({
-    status: 400,
-    description: 'VALIDATION_ERROR or INVALID_OR_EXPIRED_TOKEN',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
-  })
+  @ApiErrorResponse(400, [
+    ERROR_CODES.VALIDATION_ERROR,
+    InvalidOrExpiredTokenException,
+  ])
   confirmEmail(@Body() dto: ConfirmEmailDto): Promise<void> {
     return this.emailConfirmationService.confirm(dto.token);
   }
@@ -110,11 +121,7 @@ export class AuthController {
       'Sends a new link, invalidating earlier ones, if the account exists and is unconfirmed. The response is the same in every case.',
   })
   @ApiResponse({ status: 204, description: 'Request accepted' })
-  @ApiResponse({
-    status: 400,
-    description: 'VALIDATION_ERROR',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
-  })
+  @ApiErrorResponse(400, [ERROR_CODES.VALIDATION_ERROR])
   resendConfirmation(@Body() dto: ResendConfirmationDto): Promise<void> {
     return this.emailConfirmationService.resend(dto.email);
   }
@@ -132,23 +139,12 @@ export class AuthController {
   @ApiResponse({
     status: 200,
     description: 'Session opened',
+    headers: SETS_REFRESH_COOKIE,
     type: TokenResponseDto,
   })
-  @ApiResponse({
-    status: 400,
-    description: 'VALIDATION_ERROR',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'INVALID_CREDENTIALS',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
-  })
-  @ApiResponse({
-    status: 403,
-    description: 'EMAIL_NOT_CONFIRMED',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
-  })
+  @ApiErrorResponse(400, [ERROR_CODES.VALIDATION_ERROR])
+  @ApiErrorResponse(401, [InvalidCredentialsException])
+  @ApiErrorResponse(403, [EmailNotConfirmedException])
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
@@ -160,6 +156,7 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
+  @ApiCookieAuth(REFRESH_COOKIE_SECURITY)
   @ApiOperation({
     summary: 'Refresh a session',
     description:
@@ -168,13 +165,13 @@ export class AuthController {
   @ApiResponse({
     status: 200,
     description: 'Session refreshed',
+    headers: SETS_REFRESH_COOKIE,
     type: TokenResponseDto,
   })
-  @ApiResponse({
-    status: 401,
-    description: 'INVALID_REFRESH_TOKEN or TOKEN_REUSE_DETECTED',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
-  })
+  @ApiErrorResponse(401, [
+    InvalidRefreshTokenException,
+    TokenReuseDetectedException,
+  ])
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -188,18 +185,19 @@ export class AuthController {
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
+  @ApiCookieAuth(REFRESH_COOKIE_SECURITY)
   @ApiBearerAuth('access-token')
   @ApiOperation({
     summary: 'Log out',
     description:
       'Ends every session of the user and clears the `refresh_token` cookie.',
   })
-  @ApiResponse({ status: 204, description: 'Logged out' })
   @ApiResponse({
-    status: 401,
-    description: 'INVALID_ACCESS_TOKEN',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+    status: 204,
+    description: 'Logged out',
+    headers: CLEARS_REFRESH_COOKIE,
   })
+  @ApiErrorResponse(401, [InvalidAccessTokenException])
   async logout(
     @CurrentUser() user: AuthenticatedUser,
     @Res({ passthrough: true }) res: Response,
@@ -217,11 +215,7 @@ export class AuthController {
       'Emails a reset link, invalidating earlier ones, if the account exists. The response is the same in every case.',
   })
   @ApiResponse({ status: 204, description: 'Request accepted' })
-  @ApiResponse({
-    status: 400,
-    description: 'VALIDATION_ERROR',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
-  })
+  @ApiErrorResponse(400, [ERROR_CODES.VALIDATION_ERROR])
   forgotPassword(@Body() dto: ForgotPasswordDto): Promise<void> {
     return this.passwordResetService.requestReset(dto.email);
   }
@@ -234,11 +228,10 @@ export class AuthController {
       'Uses the single-use token received by email. Ends every session and confirms the email address.',
   })
   @ApiResponse({ status: 204, description: 'Password changed' })
-  @ApiResponse({
-    status: 400,
-    description: 'VALIDATION_ERROR or INVALID_OR_EXPIRED_TOKEN',
-    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
-  })
+  @ApiErrorResponse(400, [
+    ERROR_CODES.VALIDATION_ERROR,
+    InvalidOrExpiredTokenException,
+  ])
   resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
     return this.passwordResetService.reset(dto.token, dto.password);
   }
