@@ -19,3 +19,6 @@ export const ACTION_TOKEN_LENGTH = ACTION_TOKEN_BYTES * 2;
 export const REGISTRATION_HANDLE_RETRIES = 5;
 
 export const REFRESH_COOKIE_NAME = 'refresh_token';
+
+/** Name of the OpenAPI security scheme of the refresh cookie. */
+export const REFRESH_COOKIE_SECURITY = 'refresh-cookie';

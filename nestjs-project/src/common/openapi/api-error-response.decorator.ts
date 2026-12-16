@@ -1,4 +1,5 @@
 import { ApiResponse, getSchemaPath } from '@nestjs/swagger';
+import type { ApiResponseSchemaHost } from '@nestjs/swagger';
 import type { DomainException } from '../errors/domain.exception';
 import type { ErrorCode } from '../errors/error-codes.constants';
 import { ApiErrorEnvelope } from './api-error-envelope.dto';
@@ -26,12 +27,16 @@ function toCode(source: ErrorCodeSource, status: number): string {
 export function ApiErrorResponse(
   status: number,
   sources: readonly ErrorCodeSource[],
-  description?: string,
+  {
+    description,
+    headers,
+  }: Partial<Pick<ApiResponseSchemaHost, 'description' | 'headers'>> = {},
 ): MethodDecorator & ClassDecorator {
   const codes = sources.map((source) => toCode(source, status));
   return ApiResponse({
     status,
     description: description ?? codes.join(' or '),
+    headers,
     schema: {
       allOf: [
         { $ref: getSchemaPath(ApiErrorEnvelope) },

@@ -1,6 +1,7 @@
 import { Controller, Get, HttpStatus, INestApplication } from '@nestjs/common';
 import type { ResponseObject } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
+import { narrowedTo } from '../../../test/utils/narrowed-error-schema';
 import { DomainException } from '../errors/domain.exception';
 import { ApiErrorResponse } from './api-error-response.decorator';
 import { buildOpenApiDocument } from './openapi';
@@ -30,19 +31,12 @@ class ThingsController {
     ThingExistsException,
     ThingLockedException,
   ])
-  @ApiErrorResponse(HttpStatus.BAD_REQUEST, ['VALIDATION_ERROR'], 'Bad input')
+  @ApiErrorResponse(HttpStatus.BAD_REQUEST, ['VALIDATION_ERROR'], {
+    description: 'Bad input',
+  })
   list(): string[] {
     return [];
   }
-}
-
-function narrowedTo(codes: string[]) {
-  return {
-    allOf: [
-      { $ref: '#/components/schemas/ApiErrorEnvelope' },
-      { properties: { error: { type: 'string', enum: codes } } },
-    ],
-  };
 }
 
 describe('ApiErrorResponse', () => {

@@ -6,6 +6,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import appConfig from '../src/config/app.config';
 import { createE2eApp } from './utils/create-e2e-app';
+import { narrowedTo } from './utils/narrowed-error-schema';
 
 type OperationObject = NonNullable<OpenAPIObject['paths'][string]['get']>;
 
@@ -146,30 +147,74 @@ describe('OpenAPI (e2e)', () => {
           Object.fromEntries(
             Object.entries(codesByStatus).map(([status, codes]) => [
               status,
-              {
-                allOf: [
-                  { $ref: '#/components/schemas/ApiErrorEnvelope' },
-                  { properties: { error: { type: 'string', enum: codes } } },
-                ],
-              },
+              narrowedTo(codes),
             ]),
           ),
         );
       },
     );
 
-    it('requires the access token only on logout and /users/me', () => {
+    it('requires the access token only on logout and /users/me, and the refresh cookie only on logout and refresh', () => {
       const secured = Object.entries(document.paths).flatMap(([path, item]) =>
         Object.values(item as Record<string, OperationObject>)
           .filter((operation) => operation.security)
           .map((operation) => [path, operation.security]),
       );
-      const bearer = [{ 'access-token': [] }];
+      const bearer = { 'access-token': [] };
+      const cookie = { 'refresh-cookie': [] };
 
       expect(secured.sort()).toEqual([
-        ['/auth/logout', bearer],
-        ['/users/me', bearer],
+        ['/auth/logout', [bearer, cookie]],
+        ['/auth/refresh', [cookie]],
+        ['/users/me', [bearer]],
       ]);
+    });
+
+    it('declares the refresh-cookie scheme', () => {
+      expect(document.components?.securitySchemes?.['refresh-cookie']).toEqual({
+        type: 'apiKey',
+        in: 'cookie',
+        name: 'refresh_token',
+      });
+    });
+
+    it.each(['/auth/refresh', '/auth/logout'])(
+      'does not declare the cookie as a parameter of %s',
+      (path) => {
+        const parameters = document.paths[path]?.post?.parameters ?? [];
+
+        expect(parameters).not.toContainEqual(
+          expect.objectContaining({ in: 'cookie' }),
+        );
+      },
+    );
+
+    it.each([
+      ['/auth/login', '200', 'Sets'],
+      ['/auth/refresh', '200', 'Sets'],
+      ['/auth/logout', '204', 'Clears'],
+    ])('documents the Set-Cookie header of %s %s', (path, status, verb) => {
+      const response = document.paths[path]?.post?.responses[
+        status
+      ] as ResponseObject;
+
+      expect(response.headers?.['Set-Cookie']).toEqual({
+        description: `${verb} the \`refresh_token\` cookie (\`HttpOnly\`, \`SameSite=Strict\`, \`Path=/auth\`)`,
+        schema: { type: 'string' },
+      });
+    });
+
+    it.each(
+      ENDPOINTS.filter(([, , , codesByStatus]) => '429' in codesByStatus),
+    )('documents the Retry-After header of %s %s', (method, path) => {
+      const response = document.paths[path]?.[method]?.responses[
+        '429'
+      ] as ResponseObject;
+
+      expect(response.headers?.['Retry-After']).toEqual({
+        description: 'Seconds to wait before retrying',
+        schema: { type: 'integer' },
+      });
     });
 
     it('requires at least 8 characters for the register password', () => {

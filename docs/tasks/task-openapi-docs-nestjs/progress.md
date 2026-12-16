@@ -1,7 +1,7 @@
 # task-openapi-docs-nestjs — Progress
 
 **Status:** in_progress
-**SIs:** 6/8 completed
+**SIs:** 7/8 completed
 
 ### SI-1 — Infra: instalar openapi-typescript e openapi-fetch
 - **Status:** completed
@@ -46,9 +46,13 @@
   - `openapi.json` was regenerated here, so `next-frontend/lib/api/schema.d.ts` is stale until SI-8 regenerates it.
 
 ### SI-7 — Cookie de refresh e headers no contrato
-- **Status:** pending
-- **Tests:** —
-- **Observations:** Appended by /plan-build append-mode on 2026-12-16; tracks delta from openapi-spec-detail/TD-02 and auth-backend/TD-28 Revision 2026-12-16.
+- **Status:** completed
+- **Tests:** 89 passing (full e2e suite, on the last run; see the flaky test below), 4 passing (unit, `src/common/openapi`)
+- **Observations:**
+  - Appended by /plan-build append-mode on 2026-12-16; tracks delta from openapi-spec-detail/TD-02 and auth-backend/TD-28 Revision 2026-12-16.
+  - `ApiErrorResponse` gained an optional `headers` argument, needed for `Retry-After` on the 429.
+  - Logout has two `security` entries, which OpenAPI reads as OR (bearer or cookie), while the API requires the bearer and does not require the cookie. Implemented as the plan specifies; flagged for the user.
+  - `test/auth-password-reset.e2e-spec.ts` is flaky: it failed in two runs, on a different test each time, before the full suite passed with no code change. One failure read the registration confirmation email where the reset email was expected. Not touched by this SI; needs its own task.
 
 ### SI-8 — Regerar o contrato do frontend com os erros tipados
 - **Status:** pending

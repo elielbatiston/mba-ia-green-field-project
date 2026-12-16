@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCookieAuth,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -28,6 +29,7 @@ import { InvalidOrExpiredTokenException } from './invalid-or-expired-token.excep
 import { InvalidRefreshTokenException } from './invalid-refresh-token.exception';
 import { InvalidAccessTokenException } from './jwt/invalid-access-token.exception';
 import { TokenReuseDetectedException } from './token-reuse-detected.exception';
+import { REFRESH_COOKIE_SECURITY } from './auth.constants';
 import { AuthThrottlerGuard } from './auth-throttler.guard';
 import { ConfirmEmailDto } from './dto/confirm-email.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -41,7 +43,11 @@ import type { AuthenticatedUser } from './jwt/authenticated-user';
 import { CurrentUser } from './jwt/current-user.decorator';
 import { JwtAuthGuard } from './jwt/jwt-auth.guard';
 import { PasswordResetService } from './password-reset.service';
-import { RefreshCookie } from './refresh-cookie';
+import {
+  CLEARS_REFRESH_COOKIE,
+  RefreshCookie,
+  SETS_REFRESH_COOKIE,
+} from './refresh-cookie';
 import { RegistrationService } from './registration.service';
 import { SessionService } from './session.service';
 import type { Session } from './session.service';
@@ -51,11 +57,14 @@ import type { Session } from './session.service';
 @UseGuards(AuthThrottlerGuard)
 // `strict` is opted into by the handlers that check credentials or send email.
 @SkipThrottle({ strict: true })
-@ApiErrorResponse(
-  429,
-  [ERROR_CODES.TOO_MANY_REQUESTS],
-  'TOO_MANY_REQUESTS, with a `Retry-After` header',
-)
+@ApiErrorResponse(429, [ERROR_CODES.TOO_MANY_REQUESTS], {
+  headers: {
+    'Retry-After': {
+      description: 'Seconds to wait before retrying',
+      schema: { type: 'integer' },
+    },
+  },
+})
 export class AuthController {
   constructor(
     private readonly registrationService: RegistrationService,
@@ -130,6 +139,7 @@ export class AuthController {
   @ApiResponse({
     status: 200,
     description: 'Session opened',
+    headers: SETS_REFRESH_COOKIE,
     type: TokenResponseDto,
   })
   @ApiErrorResponse(400, [ERROR_CODES.VALIDATION_ERROR])
@@ -146,6 +156,7 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
+  @ApiCookieAuth(REFRESH_COOKIE_SECURITY)
   @ApiOperation({
     summary: 'Refresh a session',
     description:
@@ -154,6 +165,7 @@ export class AuthController {
   @ApiResponse({
     status: 200,
     description: 'Session refreshed',
+    headers: SETS_REFRESH_COOKIE,
     type: TokenResponseDto,
   })
   @ApiErrorResponse(401, [
@@ -173,13 +185,18 @@ export class AuthController {
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
+  @ApiCookieAuth(REFRESH_COOKIE_SECURITY)
   @ApiBearerAuth('access-token')
   @ApiOperation({
     summary: 'Log out',
     description:
       'Ends every session of the user and clears the `refresh_token` cookie.',
   })
-  @ApiResponse({ status: 204, description: 'Logged out' })
+  @ApiResponse({
+    status: 204,
+    description: 'Logged out',
+    headers: CLEARS_REFRESH_COOKIE,
+  })
   @ApiErrorResponse(401, [InvalidAccessTokenException])
   async logout(
     @CurrentUser() user: AuthenticatedUser,
