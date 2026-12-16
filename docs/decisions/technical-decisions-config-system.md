@@ -13,7 +13,7 @@ _Subprojects in scope:_
 - `nestjs-project/` — receives a single, validated, typed configuration source consumed by the Nest runtime, the TypeORM CLI and the seed runner; env files and Compose are reorganized around it.
 - `next-frontend/` — not initialized yet (per `docs/project-plan.md`). No open decision in this document.
 
-_Relation to prior decisions:_ this document **refines** `technical-decisions-phase-01-setup/TD-01` (`@nestjs/config` + Joi `validationSchema` + `registerAs` namespaces). That choice is kept as a hard constraint; nothing here supersedes it.
+_Relation to prior decisions:_ this document **refines** `project-setup/TD-01` (`docs/decisions/technical-decisions-project-setup.md`) (`@nestjs/config` + Joi `validationSchema` + `registerAs` namespaces). That choice is kept as a hard constraint; nothing here supersedes it.
 
 _Current state (why this research exists):_
 

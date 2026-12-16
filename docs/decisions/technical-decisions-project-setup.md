@@ -15,7 +15,7 @@ _Subprojects in scope:_
 
 _Baseline already delivered before these decisions:_ monorepo layout, NestJS 11 project initialized, `nestjs-project/compose.yml` (`nestjs-api`, `db`, `mailpit`), and the AI-coding foundation (`CLAUDE.md` files, `.claude/rules`, `.claude/skills`, MCPs).
 
-> These TDs were originally recorded as one-line choices. They were documented retroactively on 2026-12-15 in the `/research` format, from the original Decisions Summary and `docs/phases/phase-01-project-setup.md`. Options that the summary does not name were reconstructed. Decisions are unchanged.
+> These TDs were originally recorded as one-line choices. They were documented retroactively on 2026-12-15 in the `/research` format, from the original Decisions Summary and the Phase 01 plan (now `docs/phases/phase-01-project-setup/phase-01-project-setup.md`). Options that the summary does not name were reconstructed. Decisions are unchanged.
 
 ---
 
@@ -51,7 +51,7 @@ _Baseline already delivered before these decisions:_ monorepo layout, NestJS 11 
 **Libraries:** @nestjs/config, joi
 
 **Revisions:**
-- 2026-12-09 — Joi validation moved out of `ConfigModule.forRoot({ validationSchema })` into the single `loadEnv()`/`getEnv()` loader; `registerAs` namespaces now map from the validated env and live with their owning modules. Rationale: see phase-01-refec-config-system/TD-01 and TD-02.
+- 2026-12-09 — Joi validation moved out of `ConfigModule.forRoot({ validationSchema })` into the single `loadEnv()`/`getEnv()` loader; `registerAs` namespaces now map from the validated env and live with their owning modules. Rationale: see config-system/TD-01 and config-system/TD-02.
 
 ---
 

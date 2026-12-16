@@ -242,7 +242,7 @@ eu quero adicionar no@../.claude/rules/nextjs-design-system.md que toda vez que 
 
 foi adicionado a pasta /.claude/agents e várias skills. 
 
-Apos, ele digitou o prompt abaixo pra reorganizar as pastas:
+Apos, ele digitou o prompt abaixo pra padronizar as TDs
 
 ```
 dado o que existe no
@@ -253,3 +253,12 @@ dado o que existe no
   gere as alteracoes
 ```
 Modo: Plan
+
+## Adaptando as skills de planejamento
+
+```
+dado o que existe as skills plan-* (não considerar plan-phase e implement-phase) e /cimplement, quero adaptar 2 fases já desenvolvidas para o novo formato de como as skills trabalham para gerar as fases e seus arquivos. Analise as skills, rastreie as mudanças e gere as alterações.
+```
+Modo: Plan
+
+

@@ -1,6 +1,14 @@
 ---
 scope_type: phase
 related_phases: [2]
+covers_capabilities:
+  - "Serviço de envio de e-mails transacionais"
+  - "Cadastro de usuário com e-mail e senha"
+  - "Criação automática do canal do usuário a partir do prefixo do e-mail"
+  - "Confirmação de conta via e-mail com link de ativação"
+  - "Login e controle de sessão do usuário"
+  - "Logout"
+  - "Recuperação de senha: solicitação via e-mail → link com token → redefinição"
 status: decided
 date: 2026-04-07
 scope_description: "Backend foundation for account lifecycle: password hashing, JWT auth, refresh-token rotation and transport, email-confirmation/reset tokens, transactional email, request validation, error contract, rate limiting, channel-handle generation, token cleanup, CommonJS-compatible library versions, and OpenAPI documentation."
@@ -11,9 +19,9 @@ scope_description: "Backend foundation for account lifecycle: password hashing, 
 _Subprojects in scope:_
 
 - `nestjs-project/` — backend that delivers all account-lifecycle endpoints (register, confirm, login, refresh, logout, password reset) plus transactional email, request validation, error filter, throttling, and channel-handle generation.
-- `next-frontend/` — Frontend deferred: registration, login, confirmation and password-recovery screens (`Telas de cadastro, login, confirmação de conta e recuperação de senha`) will be addressed in a future phase when `next-frontend/` is initialized. No Frontend-scope TD here; the Cross-layer TDs (TD-07, TD-11, TD-15, TD-23) already fix the contract those screens will consume.
+- `next-frontend/` — Frontend deferred: registration, login, confirmation and password-recovery screens (`Telas de cadastro, login, confirmação de conta e recuperação de senha`) are not covered by this slice (`covers_capabilities` omits that bullet); they belong to a future `auth-frontend` slice of Phase 02. No Frontend-scope TD here; the Cross-layer TDs (TD-07, TD-11, TD-15, TD-23) already fix the contract those screens will consume.
 
-> TD-01 – TD-10 come from the research round of 2026-04-07. TD-11 – TD-25 were decided on 2026-12-10 during `/plan-phase` validation for Phase 02. TD-26 – TD-27 were adopted with the approval of `docs/phases/phase-02-auth.md` the same day. TD-28 and TD-29 were decided on 2026-12-11, during implementation; TD-29 supersedes TD-13.
+> TD-01 – TD-10 come from the research round of 2026-04-07. TD-11 – TD-25 were decided on 2026-12-10 during the Phase 02 planning validation (legacy `/plan-phase`). TD-26 – TD-27 were adopted with the approval of the Phase 02 plan (now `docs/phases/phase-02-auth-backend/phase-02-auth-backend.md`) the same day. TD-28 and TD-29 were decided on 2026-12-11, during implementation; TD-29 supersedes TD-13.
 
 ---
 
@@ -379,7 +387,7 @@ _Subprojects in scope:_
 ---
 
 ## TD-13: Refresh Reuse Scope and Concurrency
-<!-- status: superseded-by: phase-02-auth/TD-29 -->
+<!-- status: superseded-by: auth-backend/TD-29 -->
 
 **Scope:** Backend
 
