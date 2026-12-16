@@ -1,3 +1,5 @@
+name: streamtube
+
 services:
   nestjs-api:
     build:
