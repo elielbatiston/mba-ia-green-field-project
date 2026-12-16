@@ -20,7 +20,7 @@ A module that uses the guard imports `JwtAuthModule` (`src/auth/jwt/`). Do not r
 
 Because routes are public by default, a forgotten guard silently exposes a protected endpoint: decide per method when adding one, and cover each protected route with an e2e test that expects 401 without a token.
 
-For auth-domain rules (`jti`, rotation, reuse detection, password reset) see `auth-jwt.md`; the decisions behind them are in `docs/decisions/technical-decisions-phase-02-auth.md`.
+For auth-domain rules (`jti`, rotation, reuse detection, password reset) see `auth-jwt.md`; the decisions behind them are in `docs/decisions/technical-decisions-auth-backend.md`.
 
 ## REST Compliance
 
