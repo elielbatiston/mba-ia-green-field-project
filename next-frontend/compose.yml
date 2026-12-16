@@ -1,0 +1,13 @@
+name: streamtube
+
+services:
+  next-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - 4000:4000
+    volumes:
+      - .:/home/node/app
+      # `npm run api:generate` reads ../nestjs-project/openapi.json
+      - ../nestjs-project/openapi.json:/home/node/nestjs-project/openapi.json:ro

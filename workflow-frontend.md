@@ -353,3 +353,11 @@ No meu caso, como havia o swagger, ele fez diversas outras perguntas e pediu pra
 Model: Sonnet
 
 
+## Criando o CLAUDE.md do projeto next-front
+
+```
+/init quero atualizar o @next-frontend/CLAUDE.md mas ele já tem muitas coisas do projeto Next.js e design system. Queria adicionar informações de ambiente, execução e arquitetura como o @nestjs-project/CLAUDE.md, vamos planejar isso
+```
+Model: Opus em modo planejamento
+
+
