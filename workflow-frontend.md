@@ -386,3 +386,9 @@ dado a estrutura que já temos no claude.md, analise as mudanças nas seções
 existentes e também as novas seções que devem ser criadas.
 ```
 
+## Gerando a skill de testing do next
+
+```
+/generate-test-guide do next-frontend
+```
+Model: Opus
