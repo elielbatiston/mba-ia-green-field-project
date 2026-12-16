@@ -1,6 +1,6 @@
 # task-openapi-docs-nestjs — Progress
 
-**Status:** in_progress
+**Status:** completed
 **SIs:** 4/4 completed
 
 ### SI-1 — Infra: instalar openapi-typescript e openapi-fetch
