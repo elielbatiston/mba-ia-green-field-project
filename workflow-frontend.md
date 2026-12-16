@@ -263,6 +263,8 @@ Modo: Plan
 
 ## Planejamento da documentação da api rest
 
+Foi criado a branch feature/openapi-docs-nestjs
+
 ```
 /decide implementar a doc openapi no projeto nest.js
 ```
@@ -355,9 +357,16 @@ Model: Sonnet
 
 ## Criando o CLAUDE.md do projeto next-front
 
+Foi criado a branch feature/dockerize-next-frontend
+
 ```
 /init quero atualizar o @next-frontend/CLAUDE.md mas ele já tem muitas coisas do projeto Next.js e design system. Queria adicionar informações de ambiente, execução e arquitetura como o @nestjs-project/CLAUDE.md, vamos planejar isso
 ```
 Model: Opus em modo planejamento
+
+## Copiando as rules nestjs-controllers e nestjs-dtos
+
+Durante a explicação ele falou que fez uns prompts de alteração do controller e do dtos como ele não mostrou muita coisa eu copie os 2 arquivos do projeto dele.
+
 
 
