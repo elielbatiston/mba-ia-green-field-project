@@ -3,9 +3,9 @@ import {
   Catch,
   ExceptionFilter,
   HttpException,
-  HttpStatus,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { httpErrorCode } from '../errors/error-codes.constants';
 import { ValidationException } from '../errors/validation.exception';
 import { ErrorBody, sendError } from './error-response';
 
@@ -27,7 +27,7 @@ export class HttpExceptionFilter implements ExceptionFilter<HttpException> {
     const statusCode = exception.getStatus();
     return {
       statusCode,
-      error: HttpStatus[statusCode] ?? 'HTTP_ERROR',
+      error: httpErrorCode(statusCode),
       message: exception.message,
     };
   }

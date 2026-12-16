@@ -1,7 +1,7 @@
 # task-openapi-docs-nestjs — Progress
 
-**Status:** completed
-**SIs:** 4/4 completed
+**Status:** in_progress
+**SIs:** 5/8 completed
 
 ### SI-1 — Infra: instalar openapi-typescript e openapi-fetch
 - **Status:** completed
@@ -28,3 +28,26 @@
 - **Observations:**
   - Added the `!.env.example` exception to `next-frontend/.gitignore` so the planned `.env.example` can be committed.
   - `NEXT_PUBLIC_API_URL=http://localhost:3000` works for calls from the browser. The first server-side consumer running in a container will need a separate variable with the Compose service name (e.g. `http://nestjs-api:3000`).
+
+### SI-5 — Decorator de resposta de erro com enum de códigos
+- **Status:** completed
+- **Tests:** 3 passing (unit); filters unit suites and `test/error-format.e2e-spec.ts` still pass
+- **Observations:**
+  - Every `DomainException` subclass has a no-argument constructor, so the decorator reads `code` from an instance; no exception class changed.
+  - Added `src/common/errors/error-codes.constants.ts` (`VALIDATION_ERROR`, `TOO_MANY_REQUESTS`, `INTERNAL_ERROR`) and used it in `ValidationException` and `AllExceptionsFilter`, so each non-domain code has one source.
+  - Appended by /plan-build append-mode on 2026-12-16; tracks delta from openapi-spec-detail/TD-01.
+
+### SI-6 — Códigos de erro tipados em todas as respostas de erro
+- **Status:** pending
+- **Tests:** —
+- **Observations:** Appended by /plan-build append-mode on 2026-12-16; tracks delta from openapi-spec-detail/TD-01 and auth-backend/TD-28 Revision 2026-12-16.
+
+### SI-7 — Cookie de refresh e headers no contrato
+- **Status:** pending
+- **Tests:** —
+- **Observations:** Appended by /plan-build append-mode on 2026-12-16; tracks delta from openapi-spec-detail/TD-02 and auth-backend/TD-28 Revision 2026-12-16.
+
+### SI-8 — Regerar o contrato do frontend com os erros tipados
+- **Status:** pending
+- **Tests:** —
+- **Observations:** Appended by /plan-build append-mode on 2026-12-16; tracks delta from openapi-spec-detail/TD-01, TD-02.

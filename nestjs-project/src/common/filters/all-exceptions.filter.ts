@@ -6,6 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import { ERROR_CODES } from '../errors/error-codes.constants';
 import { ErrorBody } from './error-response';
 
 @Catch()
@@ -22,7 +23,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const body: ErrorBody = {
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-      error: 'INTERNAL_ERROR',
+      error: ERROR_CODES.INTERNAL_ERROR,
       message: 'Internal server error',
     };
     this.httpAdapterHost.httpAdapter.reply(
