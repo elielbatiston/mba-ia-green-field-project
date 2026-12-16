@@ -261,4 +261,52 @@ dado o que existe as skills plan-* (não considerar plan-phase e implement-phase
 ```
 Modo: Plan
 
+## Planejamento da documentação da api rest
 
+```
+/decide implementar a doc openapi no projeto nest.js
+```
+
+No caso dele a documentação não havia sido gerado, no meu caso a IA gerou como TD-28
+
+Depois de executado ele rodou 
+
+```
+/research openapi-docs-nestjs
+```
+
+```
+/plan-context openapi-docs-nestjs
+```
+
+Durante a execução do /plan-context ele fez a pergunta referente a UI, como ainda não foi implementado nada de UI foi respondido o seguinte:
+
+```
+isto é apenas uma documentação de api que vai gerar o json, não tem telas e nem frontend
+```
+
+Apos a criação dos documentos, ele rodou o prompt:
+
+```
+/plan-validate openapi-docs-nestjs
+```
+
+e depois:
+
+```
+/plan-resolve openapi-docs-nestjs
+```
+
+e depois ele rodou mais uma vez o validate
+
+```
+/plan-validate openapi-docs-nestjs
+```
+
+OBS: Como durante o meu desenvolvimento eu devo ter escolhido pra implementar o swagger e gerou a TD-28, os meus resultados foram bem diferentes do professor porem, executando os comandos percebi que os arquivos foram sendo criados conforme esperado porem devem ter ficados com um resultado diferente.
+
+Finalizado toda essa parte, ele partiu pra implementação da api
+
+```
+/plan-build openapi-docs-nestjs
+```

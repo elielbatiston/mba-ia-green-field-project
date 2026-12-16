@@ -827,6 +827,9 @@ _Subprojects in scope:_
 
 **Libraries:** @nestjs/swagger
 
+**Revisions:**
+- 2026-12-16 — Escopo ampliado: Option A vale para toda a API do `nestjs-project` (todos os controllers atuais e futuros), não só os de auth da Phase 02. Rationale: a necessidade "implementar a doc openapi no projeto nest.js" é transversal ao projeto. O campo Capability do TD lista só capabilities de auth, mas a implementação já cobre todos os controllers (app, auth, users, health): `@nestjs/swagger` em todos, `SwaggerModule.setup('docs', …)` em `src/app.setup.ts` só fora de produção, e o export via `npm run openapi:export` gera `nestjs-project/openapi.json`. Option, rotas e path do export não mudam.
+
 ---
 
 ## TD-29: Refresh Reuse Grace Window
