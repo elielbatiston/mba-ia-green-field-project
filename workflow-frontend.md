@@ -368,5 +368,21 @@ Model: Opus em modo planejamento
 
 Durante a explicação ele falou que fez uns prompts de alteração do controller e do dtos como ele não mostrou muita coisa eu copie os 2 arquivos do projeto dele.
 
+## Colocando instruções de testes no CLAUDE.md
 
+Foi gerado a branch docs/next-frontend-testing-decisions
+
+```
+/ init quero atualizar o claude.md no next-frontend para decisão de testes.
+para os testes e2e usaremos playwright, para testes de unit e integração das páginas,componentes e outros artefatos usaremos vitest, mas para o bff (route handlers) do next.js, não criaremos testes apontando para a api real do nestjs, teremos uma api fake local
+feita com msw e msw handlers usando msw/node, então podemos fazer estes testes usando o
+vitest apenas chamando a função route handlers diretamente (serão testes de
+integração).
+
+todos os testes de unit e integração ficarão em pastas __tests__ perto do artefato
+que testam, já os e2e ficarão perto na pasta tests na raiz do next-frontend.
+
+dado a estrutura que já temos no claude.md, analise as mudanças nas seções
+existentes e também as novas seções que devem ser criadas.
+```
 
