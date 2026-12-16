@@ -1,7 +1,7 @@
 # task-openapi-docs-nestjs — Progress
 
 **Status:** in_progress
-**SIs:** 3/4 completed
+**SIs:** 4/4 completed
 
 ### SI-1 — Infra: instalar openapi-typescript e openapi-fetch
 - **Status:** completed
@@ -23,6 +23,8 @@
 - **Observations:** none
 
 ### SI-4 — Módulo do cliente tipado
-- **Status:** pending
-- **Tests:** -
-- **Observations:** none
+- **Status:** completed
+- **Tests:** no tests
+- **Observations:**
+  - Added the `!.env.example` exception to `next-frontend/.gitignore` so the planned `.env.example` can be committed.
+  - `NEXT_PUBLIC_API_URL=http://localhost:3000` works for calls from the browser. The first server-side consumer running in a container will need a separate variable with the Compose service name (e.g. `http://nestjs-api:3000`).
