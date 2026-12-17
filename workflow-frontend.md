@@ -1,3 +1,9 @@
+## Renomear uma sessão é 
+
+```
+/rename <nome-sessao>
+```
+
 ## Ferramentas Citadas
 
 # Tradicionais
@@ -392,3 +398,30 @@ existentes e também as novas seções que devem ser criadas.
 /generate-test-guide do next-frontend
 ```
 Model: Opus
+
+## Configurando a base do sistema frontend
+
+```
+/decide quero adicionar uma base configuração no next-frontend para organizar variáveis de ambiente tipo como fizemos com o nestjs-project
+
+quero integrar o openapi com o next-frontend, permitindo que o next-frontend trabalhe fortemente tipado nas chamadas http do bff (route-handler) para o nest.js e também tipar as chamadas dos componentes para o bff.
+
+quero criar toda a base do msw, handlers e pilares para permitir que cada fase seja incluído as partes pertinentes da api fake e os testes no front-end possam ter a mesma experiência de fazer as chamadas para api do nestjs.
+```
+Model: Opus
+
+Apos o comando, o claude foi me conduzindo a uma série de perguntas e solicitando que eu executa-se comandos como /plan-context <alguma coisa>, /plan-validate <alguma coisa>, 
+/plan-build <alguma coisa>, etc.
+
+Depois de implementado a parte de configuração, ele recuperou a sessão e pegou o research que a IA falou pra ele fazer na proxima fase e colocou a exata instrução que ela mandou e foi repetindo o ciclo.
+
+No caso dele, ele usou o prompt
+
+```
+/research a decisão recem criada tem que mencionar que nós vamos pegar uma copia do openapi.json do nestjs-project, ou seja, vamos usar o arquivo local, porque estamos usando Docker. Faça as mudanças
+```
+
+O prompt acima são coisas que eu como projetor do projeto estou pegando coisas que a IA não está pegando.
+
+Neste ponto eu parei o desenvolvimento do repositorio e segui olhando apenas o que estava sendo feito pelo professor.
+
