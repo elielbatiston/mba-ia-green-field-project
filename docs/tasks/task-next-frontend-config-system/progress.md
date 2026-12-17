@@ -1,7 +1,7 @@
 # task-next-frontend-config-system — Progress
 
 **Status:** in_progress
-**SIs:** 1/7 completed
+**SIs:** 2/7 completed
 
 ### SI-1 — Módulos de env validados (Setup)
 - **Status:** completed
@@ -12,9 +12,16 @@
   - Started the idle `next-frontend` container (`docker compose up -d next-frontend`) to run npm inside it; the dev server was not started. Compose warned about orphan containers (nestjs-api, db, mailpit) — the usual warning when compose runs from the subproject folder, nothing was changed.
 
 ### SI-2 — Validação fail-fast no boot do servidor (Setup)
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** no tests (Setup SI — test tooling not installed); typecheck, eslint on `instrumentation.ts` and `npm run build` with `API_INTERNAL_URL`/`API_MOCK` unset pass
+- **Observations:**
+  - `instrumentation.ts` is the TD-02 snippet byte-verbatim, at the project root (no `src/`), matching the bundled Next 16 instrumentation guide.
+  - The build emits `.next/server/instrumentation.js` and a `lib/env/server` chunk that carries the "Invalid environment configuration" check, so the `server-only` import does not break the server bundle.
+  - Boot ACs checked with `next start` on the build, at the user's request; every process started was killed afterwards.
+    - Valid `.env`: the server boots with no error and `GET /login` returns 200. AC met.
+    - `API_INTERNAL_URL=` (empty in the process env, since `@next/env` never overrides a variable already set and the container has no env of its own): `register()` throws `Invalid environment configuration: API_INTERNAL_URL (invalid_format)`. The log names the key and no value, and `GET /login` returns a generic `500`.
+    - **AC deviation:** the server does **not** exit. Next 16.5 logs "Failed to prepare server" after printing "Ready", then keeps the process alive and answers `500` to every request. The plain `throw` from the TD-02 snippet gives "never serves", not "process exits". Pending user decision: accept it and revise the TD-02/AC wording, or add an explicit exit.
+  - The container's PID 1 (`tail -f /dev/null`) does not reap child processes, so the killed `next-server` processes stay as `<defunct>` entries until the container restarts. They hold no port or memory.
 
 ### SI-3 — `next-frontend/lib/api/client.ts` → módulos de env validados
 - **Status:** pending
