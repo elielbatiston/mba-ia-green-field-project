@@ -1,3 +1,5 @@
+claude --dangerously-skip-permissions
+
 ## Renomear uma sessão é 
 
 ```
@@ -424,4 +426,118 @@ No caso dele, ele usou o prompt
 O prompt acima são coisas que eu como projetor do projeto estou pegando coisas que a IA não está pegando.
 
 Neste ponto eu parei o desenvolvimento do repositorio e segui olhando apenas o que estava sendo feito pelo professor.
+
+A branch feature/main tem todo o progresso ate aqui.
+
+## Prompts usados durante a interaçaõ do professor
+
+```
+> analise alguns trechos no claude.md, porque parece que poderíamos criar .claude/rules para
+> estas instruções, no claude.md só queremos o que é de escopo geral do projeto.
+> cuidado, porque só vira .claude/rules para instruções quando o agente lê ou escreve
+> arquivos que batem com paths, se a instrução é um guia geral do projeto, deve permanecer
+> no claude.md. então analise com cuidado e me pergunte antes de definir.
+
+por exemplo: linha 355 deveria continuar é uma instrução global, já a linha 356 é uma
+instrução de código, afeta quando estiver escrevendo um código
+da linha 158-166 são formatos dos testes, é uma decisão global, já 171 seria de rules
+a parte do "Required Figma-to-Code Flow" é uma decisão global de como implementar, fica
+no claude.md, "Figma Assets" a mesma coisa
+a parte dos types.gen.ts e contracts.ts pode ficar uma parte no claude.md por informação
+de uma decisão que guia o contrato de frontend com bff e com o nestjs, mas detalhes pode
+ficar em .claude/rules
+
+então, este é o padrão que você vai analisar, se afeta leitura e escrita do arquivo é
+.claude/rules, se é uma decisão geral do projeto, é claude.md
+```
+
+Com esse prompt ele gerou alguns arquivos de rules
+
+A ideia era separar o que era regra geral de regras de implementação por isso ele deu exemplos do que deve e do que não deve ficar no claude.md
+
+## Criando arquivo de decisões tecnicas das telas da fase 02
+
+```
+/screen-inventory da fase 02 somente frontend
+```
+
+Esse comando caiu em uma trava das skills que ele disse que "não consigo prosseguir - falta o pré requisito canonico para inventaria telas da fase 02" e então ele pediu pra rodar o /research da fase 02 somente frontend.
+
+Essa trava foi adicionada para que a IA tenha mais contexto
+
+## Criando inventario 
+
+Ele colocou no CLAUDE.md Em File key a key do figma para não precisar passar o link sempre e colocou o nome dos frames para o claude conseguir identificar.
+
+![Figma file structure & keys](<.resources/figma file structure & keys.png>)
+
+
+Ai sim ele usou o prompt
+
+```
+/screen-inventory da fase 02 somente frontend
+```
+
+Depois
+```
+/plan-context da fase 02 de frontend
+```
+
+Depois
+```
+/plan-validate da fase 02 de frontend
+```
+
+Depois
+```
+/plan-resolve da fase 02 de frontend
+```
+
+O resolve identificou um gap e pediu pra rodar 
+
+```
+/research contract-sync
+```
+
+Ele abriu um novo claude code e rodou o comando de research. O resultado ele copie e voltou pra outra instancia do claude e colocou esse prompt:
+
+```
+dado o que você disse, eu rodei o /research conforme recomendado "<colou o resultado do /research>"
+```
+
+O que a IA orientou, ele foi fazendo então ele rodou o /plan-context com um texto q a IA deixou
+
+Importante: Quando o sistema vai evoluindo é importante revalidar as skills. Ele revalidou as skills de teste e mandou regerá-la pra poder atualziar com base nas decisões do projeto
+
+Depois ele rodou o 
+
+```
+/plan-build fase 02 de frontend
+```
+
+## Planejamento da skill e2e
+
+Ele adicionou uma skill nova chamada plan-test-specs
+
+```
+/plan-test-specs fase 02 de frontend
+```
+
+Ele instalou a skill do playwright-cli
+
+## Implementação da fase 02 de frontend
+
+```
+/implement phase-02-auth-frontend, vamos começar ajustando msw o que estiver faltando configurar no projeto e tambem o playwright com e2e 
+```
+Model: Sonnet
+
+
+Ele pediu pra rodar automaticamente até o step 02.10.00, quando chegou nesse step, a IA parou e ele trocou o modelo pro Opus, limpou a sessão e colocou o prompt
+
+```
+/implement phase-02-auth-frontend
+```
+Model: Opus
+
 
